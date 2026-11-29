@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nextjs';
 import { z } from 'zod';
 import type { Servicio } from '@/lib/servicio';
 import { crearError } from '@/lib/errores';
@@ -6,7 +7,7 @@ import { verificarLimite } from '@/lib/limiteFrecuencia';
 import { crearClienteServidor } from '@/lib/supabase/servidor';
 import { obtenerClienteAdmin } from '@/lib/supabase/admin';
 import { contextoDeSistema } from '@/lib/contexto';
-import { enviarEmailConfirmacion } from '@/lib/emailConfirmacion';
+import { enviarEmailConfirmacion, esLimiteDelProveedor } from '@/lib/emailConfirmacion';
 import { completarRegistro } from './completarRegistro';
 
 /**
@@ -101,9 +102,18 @@ export const iniciarRegistro: Servicio<IniciarRegistroInput, IniciarRegistroResu
 
   try {
     await enviarEmailConfirmacion(datos.identificadorAcceso);
-  } catch {
-    // La cuenta ya se creó y la sesión ya quedó puesta — el enlace se
-    // puede reenviar después desde el aviso de "cuenta no confirmada".
+  } catch (error) {
+    // No rompe el alta: la cuenta ya se creó y la sesión ya quedó
+    // puesta, y el enlace se puede reenviar desde el aviso de "cuenta no
+    // confirmada". Pero tragárselo del todo hacía invisible el único
+    // fallo que nadie puede reportar: si el correo del alta no sale, la
+    // persona no recibe nada y desde adentro el alta se ve perfecta.
+    // El límite del proveedor no se reporta —es esperado, y acá ni
+    // siquiera debería pasar, porque es el primer correo a esa
+    // casilla—; cualquier otra cosa sí.
+    if (!esLimiteDelProveedor(error)) {
+      Sentry.captureException(error, { tags: { origen: 'alta-sin-correo' } });
+    }
   }
 
   return { cuentaCreada: true };

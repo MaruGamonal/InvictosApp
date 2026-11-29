@@ -3,7 +3,7 @@ import type { Servicio } from '@/lib/servicio';
 import { obtenerPool } from '@/db/cliente';
 import { crearError } from '@/lib/errores';
 import { verificarLimite } from '@/lib/limiteFrecuencia';
-import { enviarEmailConfirmacion } from '@/lib/emailConfirmacion';
+import { enviarEmailConfirmacion, esLimiteDelProveedor } from '@/lib/emailConfirmacion';
 
 /**
  * El botón "Reenviar enlace" del aviso de cuenta no confirmada
@@ -63,16 +63,3 @@ export const reenviarConfirmacion: Servicio<void, { enviado: true }> = async (_i
 
   return { enviado: true };
 };
-
-/**
- * Si el error es el límite de envíos de Supabase Auth: 429, o los
- * códigos y el texto con que lo anuncia ("For security purposes, you can
- * only request this after N seconds").
- */
-export function esLimiteDelProveedor(error: unknown): boolean {
-  const e = error as { status?: unknown; code?: unknown; message?: unknown } | null;
-  if (!e) return false;
-  if (e.status === 429) return true;
-  if (typeof e.code === 'string' && /rate_limit/.test(e.code)) return true;
-  return typeof e.message === 'string' && /security purposes|rate limit/i.test(e.message);
-}

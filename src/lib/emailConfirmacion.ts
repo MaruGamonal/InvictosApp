@@ -37,3 +37,28 @@ export async function enviarEmailConfirmacion(email: string): Promise<void> {
   });
   if (error) throw error;
 }
+
+/**
+ * Si el error es el límite de envíos de Supabase Auth: 429, o los
+ * códigos y el texto con que lo anuncia ("For security purposes, you can
+ * only request this after N seconds").
+ *
+ * Vive acá, al lado del único envío que puede chocarlo, y no dentro de
+ * un servicio: lo necesitan los dos que mandan este correo —`registrar`
+ * al crear la cuenta y `reenviarConfirmacion` al reintentarlo— y un
+ * servicio importando un ayudante de otro servicio deja el criterio
+ * escondido donde nadie lo busca.
+ *
+ * Distinguirlo importa porque separa dos cosas con arreglos opuestos:
+ * el límite se resuelve esperando y no hay nada que reportar, mientras
+ * que un remitente sin verificar o unas credenciales SMTP vencidas son
+ * fallas que hay que ver. Dar todo por "esperá un minuto" esconde las
+ * segundas.
+ */
+export function esLimiteDelProveedor(error: unknown): boolean {
+  const e = error as { status?: unknown; code?: unknown; message?: unknown } | null;
+  if (!e) return false;
+  if (e.status === 429) return true;
+  if (typeof e.code === 'string' && /rate_limit/.test(e.code)) return true;
+  return typeof e.message === 'string' && /security purposes|rate limit/i.test(e.message);
+}
