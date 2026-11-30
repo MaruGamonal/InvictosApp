@@ -162,7 +162,12 @@ export default async function PaginaResumen({ params }: { params: Promise<{ id: 
       ) : (
         <div className={styles.tarjetaProximo}>
           <span className={styles.etiquetaProximo}>Sin partido programado</span>
-          <p className={styles.textoVacio}>Programalo desde Fixture.</p>
+          <p className={styles.textoVacio}>Todavía no hay ninguno con día y hora.</p>
+          {/* Decía "Programalo desde Fixture." sin llevar a ningún lado
+              (`05`, principio 5): ahora lleva, como "Ver partido". */}
+          <Link href={`/torneo/${id}/gestionar/fixture`} className={styles.botonVerPartido}>
+            Programar partidos
+          </Link>
         </div>
       )}
 
