@@ -144,12 +144,23 @@ describe('cargarResultado', () => {
       estadoResultado: 'confirmed',
       golesLocal: 2,
       golesVisitante: 1,
+      penalesLocal: null,
+      penalesVisitante: null,
       version: 2,
     });
     expect(consultas[0]!.texto).toBe('BEGIN');
     const update = consultas.find((c) => c.texto.startsWith('UPDATE partido'));
     expect(update?.texto).toContain("estado = 'played'");
-    expect(update?.valores).toEqual([PARTIDO, 2, 1, 'confirmed', 'usuario-organizador', 1]);
+    expect(update?.valores).toEqual([
+      PARTIDO,
+      2,
+      1,
+      'confirmed',
+      'usuario-organizador',
+      null,
+      null,
+      1,
+    ]);
     expect(consultas.at(-1)!.texto).toBe('COMMIT');
     expect(notificarMock).toHaveBeenCalledWith(
       expect.objectContaining({ tipo: 'result_published' }),
@@ -767,13 +778,15 @@ describe('cargarResultado', () => {
     );
 
     const update = consultas.find((c) => c.texto.startsWith('UPDATE partido'));
-    expect(update?.texto).toContain('jugador_del_partido_perfil_id = $6');
+    expect(update?.texto).toContain('jugador_del_partido_perfil_id = $8');
     expect(update?.valores).toEqual([
       PARTIDO,
       2,
       1,
       'confirmed',
       'usuario-organizador',
+      null,
+      null,
       PERFIL_JUGADOR,
       1,
     ]);
@@ -851,8 +864,18 @@ describe('cargarResultado', () => {
     );
 
     const update = consultas.find((c) => c.texto.startsWith('UPDATE partido'));
-    expect(update?.texto).toContain('jugador_del_partido_perfil_id = $6');
-    expect(update?.valores).toEqual([PARTIDO, 1, 0, 'confirmed', 'usuario-organizador', null, 2]);
+    expect(update?.texto).toContain('jugador_del_partido_perfil_id = $8');
+    expect(update?.valores).toEqual([
+      PARTIDO,
+      1,
+      0,
+      'confirmed',
+      'usuario-organizador',
+      null,
+      null,
+      null,
+      2,
+    ]);
   });
 
   it('partido inexistente, NO_ENCONTRADO', async () => {

@@ -1,5 +1,7 @@
 # Validación funcional — toda la aplicación — 30/11/2026
 
+> **Estado al 30/11/2026, después de la validación:** los dos bloqueantes (gaps 1 y 2) están **resueltos**; el detalle está en cada uno. Los altos siguen abiertos.
+
 **Veredicto:** **no listo**. Hay 2 bloqueantes y 9 altos. Los bloqueantes son: un capitán puede pisar un resultado ya confirmado, y en eliminación directa un empate deja el torneo sin poder seguir. La red automática está entera en verde, pero no cubre ninguno de estos casos.
 
 **Cobertura:**
@@ -16,14 +18,23 @@
 
 ### Bloqueantes
 
-1. **Un capitán puede pisar un resultado ya confirmado, o el que cargó el rival.** Tipo: permiso / integridad · UC-31, UC-32 · F-11 paso 2, F-12.
+1. ✅ **RESUELTO** — **Un capitán puede pisar un resultado ya confirmado, o el que cargó el rival.** Tipo: permiso / integridad · UC-31, UC-32 · F-11 paso 2, F-12.
+   - **Arreglo aplicado:** `cargarResultado` exige ahora, para una carga de equipo, que el partido esté esperando resultado (`ESTADOS_QUE_ESPERAN_RESULTADO`). Es el mismo criterio que ya usaba `obtenerPartido` para mostrar el formulario. Si no, responde `RESULTADO_YA_CARGADO`, con un mensaje que manda a confirmar u objetar, o a la organización para corregir. El organizador sigue corrigiendo como antes (T15).
+   - **Pruebas:** `cargaDelCapitan.integration.test.ts` › "no recarga un resultado que el organizador ya confirmó", "el rival no pisa lo que cargó el otro capitán" y "el organizador sí corrige lo que cargó un capitán".
    - **Qué pasa:** `cargarResultado` sólo le impide recargar al capitán cuando el partido está `disputed` (`src/services/competencia/cargarResultado.ts:244`). Con un resultado `confirmed` por el organizador, el capitán lo recarga con otro marcador: el partido vuelve a `loaded` y la tabla cambia. Con un resultado `loaded` del rival pasa lo mismo: en vez de confirmar u objetar, lo pisa.
    - **Evidencia:** `gapsFuncionales` › "no puede recargar un resultado que el organizador ya confirmó" y "el rival no puede pisar el resultado cargado por el otro capitán". Las dos promesas **resolvieron** en vez de rechazar.
    - **Qué debería pasar:** un resultado `confirmed` sólo se reabre por objeción (`06` D-95). El rival responde confirmando u objetando (`11` T29, `02` UC-32). La corrección es del organizador (T15).
    - **A quién afecta:** a cualquier torneo donde los capitanes cargan. Se vuelve una guerra de recargas sin rastro, que es justo el riesgo que UC-32 existe para cerrar.
    - **Arreglo propuesto:** en `cargarResultado`, si quien carga habla por un equipo (`estadoResultado === 'loaded'`), rechazar cuando el partido ya tiene resultado (`estado = 'played'`) y no es el mismo capitán corrigiendo su propia carga todavía `loaded`. Usar un error propio, por ejemplo `RESULTADO_YA_CARGADO`, cuyo mensaje lleve a confirmar u objetar.
 
-2. **En eliminación directa, un empate deja el torneo sin poder seguir.** Tipo: faltante / callejón sin salida · UC-29, UC-31 · F-10 paso 1, F-11.
+2. ✅ **RESUELTO** — **En eliminación directa, un empate deja el torneo sin poder seguir.** Tipo: faltante / callejón sin salida · UC-29, UC-31 · F-10 paso 1, F-11.
+   - **Arreglo aplicado:** penales como dato aparte del marcador (migración `penales-en-partidos-de-llave`: `partido.penales_local` / `penales_visitante`, los dos juntos y distintos).
+     - `cargarResultado` los **exige** cuando un partido de llave termina empatado (`LLAVE_EMPATADA_SIN_DEFINICION`) y los **rechaza** en cualquier otro partido.
+     - `generarFixture` define al ganador con ellos.
+     - Se cargan desde la pestaña Resultados del organizador y desde el formulario del capitán, que piden los penales sólo cuando hacen falta.
+     - Se muestran en el detalle del partido ("X pasó por penales: 4 a 3"), en el fixture público y en "Cargados".
+   - **Pruebas:** `llaveConPenales.integration.test.ts` (6 casos) y `PanelResultados.test.tsx` › "llave empatada".
+   - **Queda para `06`:** registrar la decisión como regla `D-nn` (ver Preguntas).
    - **Qué pasa:** `cargarResultado` acepta 1 a 1 en un partido de llave. No hay forma de cargar penales ni el ganador. Después, `generarFixture` rechaza la ronda siguiente con *"Un partido de eliminación directa terminó empatado y no tiene ganador definido"* (`src/services/fixture/generarFixture.ts:120`). La única salida es mentir el marcador.
    - **Evidencia:** `gapsFuncionales` › "con las semifinales empatadas, la final se puede generar", que falla con `DATOS_INVALIDOS`.
    - **Qué debería pasar:** UC-20 paso 3 pide que el torneo avance de fase. `04` 4.8 excluye los penales como *evento* (goleadores), no como forma de definir una llave. **La documentación no dice cómo se define un empate en llave:** ver Preguntas.
@@ -126,7 +137,7 @@
 
 ### Preguntas (documentación ambigua o contradictoria)
 
-- **¿Cómo se define un empate en una llave?** La documentación no lo dice. ¿Penales cargados como marcador aparte, o sólo "pasa X"? Es lo que destraba el gap 2.
+- **¿Cómo se define un empate en una llave?** La documentación no lo dice. **Decisión tomada para destrabar el gap 2, pendiente de confirmar y de registrar en `06`:** penales cargados aparte del marcador, obligatorios sólo en una llave empatada. No cubre definiciones que no sean por penales (sorteo, alargue cargado aparte): si hacen falta, se agrega un "ganador por decisión" sobre la misma columna.
 - **D-51 × D-103: la división B del mismo evento, ¿cuenta como "otro torneo publicado"?** Hoy una organización sin verificar **no puede publicar la B** si ya publicó la A.
   - Evidencia: `gapsFuncionales` › "pregunta D-51 × D-103", que falla con `LIMITE_TORNEOS_PUBLICADOS`.
   - El espíritu de D-103 (*"cada división es un torneo completo"*) y el de D-51 (frenar cuentas descartables) chocan.
@@ -181,7 +192,7 @@ Lo que se contrastó contra criterios de `11` y reglas de `06`. No es un conteo 
 
 ## Pruebas escritas durante la validación
 
-`test/integracion/gapsFuncionales.integration.test.ts`: 10 pruebas, una por gap (1 ×2, 2, 3, 4, 5, 9, 10, 11) más la pregunta D-51 × D-103. Cada una afirma lo que dice la documentación y está marcada con `it.fails`. Así `npm run verify` queda en verde mientras el gap siga abierto.
+`test/integracion/gapsFuncionales.integration.test.ts`: 7 pruebas, una por gap abierto (3, 4, 5, 9, 10, 11) más la pregunta D-51 × D-103. Las de los gaps 1 y 2 se pasaron a pruebas normales en `cargaDelCapitan` y `llaveConPenales` cuando se resolvieron. Cada una afirma lo que dice la documentación y está marcada con `it.fails`. Así `npm run verify` queda en verde mientras el gap siga abierto.
 
 **Cuando se arregla un gap, su prueba se pone en rojo.** Es la señal para cambiar `it.fails` por `it`, y conservarla como regresión. El número entre corchetes en el nombre de cada prueba es el del gap en este informe.
 

@@ -87,6 +87,11 @@ export interface PartidoDetallado {
   version: number;
   golesLocal: number | null;
   golesVisitante: number | null;
+  /** Sólo en una llave empatada: cómo se definió (el marcador no cambia). */
+  penalesLocal: number | null;
+  penalesVisitante: number | null;
+  /** Partido de eliminación directa: si termina empatado se define por penales. */
+  esEliminacion: boolean;
   local: EquipoDelPartido;
   visitante: EquipoDelPartido;
   fechaHoraProgramada: string | null;
@@ -151,6 +156,9 @@ interface Fila {
   version: number;
   goles_local: number | null;
   goles_visitante: number | null;
+  penales_local: number | null;
+  penales_visitante: number | null;
+  tipo_fase: 'league' | 'knockout';
   equipo_local_id: string;
   equipo_local_nombre: string;
   equipo_local_escudo: string | null;
@@ -180,6 +188,7 @@ export const obtenerPartido: Servicio<ObtenerPartidoInput, PartidoDetallado> = a
     `SELECT p.id, p.torneo_id, t.nombre AS torneo_nombre, p.numero_fecha, p.estado,
             t.estado AS torneo_estado, t.solo_organizador_carga_resultados,
             p.estado_resultado, p.version, p.goles_local, p.goles_visitante,
+            p.penales_local, p.penales_visitante, f.tipo_fase,
             p.equipo_local_id, el.nombre AS equipo_local_nombre, el.escudo_url AS equipo_local_escudo,
             p.equipo_visitante_id, ev.nombre AS equipo_visitante_nombre,
             ev.escudo_url AS equipo_visitante_escudo,
@@ -189,6 +198,7 @@ export const obtenerPartido: Servicio<ObtenerPartidoInput, PartidoDetallado> = a
             p.jugador_del_partido_perfil_id, jp.nombre_visible AS jugador_del_partido_nombre
      FROM partido p
      JOIN torneo t ON t.id = p.torneo_id
+     JOIN fase f ON f.id = p.fase_id
      JOIN equipo el ON el.id = p.equipo_local_id
      JOIN equipo ev ON ev.id = p.equipo_visitante_id
      LEFT JOIN sede s ON s.id = p.sede_id
@@ -340,6 +350,9 @@ export const obtenerPartido: Servicio<ObtenerPartidoInput, PartidoDetallado> = a
     version: fila.version,
     golesLocal: fila.goles_local,
     golesVisitante: fila.goles_visitante,
+    penalesLocal: fila.penales_local,
+    penalesVisitante: fila.penales_visitante,
+    esEliminacion: fila.tipo_fase === 'knockout',
     local: {
       id: fila.equipo_local_id,
       nombre: fila.equipo_local_nombre,

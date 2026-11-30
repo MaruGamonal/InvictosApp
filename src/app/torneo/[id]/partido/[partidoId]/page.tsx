@@ -112,6 +112,17 @@ export default async function PaginaPartido({
             </div>
           </div>
         )}
+        {/* Llave empatada: el marcador queda como fue y al lado se dice
+            cómo se definió. Sin esto, un 1 a 1 en una semifinal no
+            explica por qué pasó uno y no el otro. */}
+        {partido.penalesLocal !== null && partido.penalesVisitante !== null && (
+          <p className={styles.penales}>
+            {partido.penalesLocal > partido.penalesVisitante
+              ? partido.local.nombre
+              : partido.visitante.nombre}{' '}
+            pasó por penales: {partido.penalesLocal} a {partido.penalesVisitante}
+          </p>
+        )}
 
         {/* Los goles, justo debajo del marcador que explican. */}
         {hayResultado && (
@@ -170,6 +181,7 @@ export default async function PaginaPartido({
             version={partido.version}
             localNombre={partido.local.nombre}
             visitanteNombre={partido.visitante.nombre}
+            esEliminacion={partido.esEliminacion}
           />
         )}
 

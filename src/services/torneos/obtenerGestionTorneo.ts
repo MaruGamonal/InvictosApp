@@ -81,6 +81,11 @@ export interface PartidoGestion {
   equipoVisitanteNombre: string;
   golesLocal: number | null;
   golesVisitante: number | null;
+  /** Sólo en una llave empatada: cómo se definió. */
+  penalesLocal: number | null;
+  penalesVisitante: number | null;
+  /** Partido de eliminación directa: un empate se define por penales. */
+  esEliminacion: boolean;
   estado: string;
   version: number;
   fechaHoraProgramada: string | null;
@@ -343,14 +348,19 @@ export const obtenerGestionTorneo: Servicio<
     sede_nombre: string | null;
     estado_resultado: 'pending' | 'loaded' | 'confirmed' | 'disputed';
     objecion_motivo: string | null;
+    penales_local: number | null;
+    penales_visitante: number | null;
+    tipo_fase: 'league' | 'knockout';
   }>(
     `SELECT p.id, p.fase_id, p.numero_fecha,
             el.id AS equipo_local_id, el.nombre AS equipo_local_nombre,
             ev.id AS equipo_visitante_id, ev.nombre AS equipo_visitante_nombre,
             p.goles_local, p.goles_visitante, p.estado, p.version,
             p.fecha_hora_programada, s.nombre AS sede_nombre,
-            p.estado_resultado, d.motivo AS objecion_motivo
+            p.estado_resultado, d.motivo AS objecion_motivo,
+            p.penales_local, p.penales_visitante, f.tipo_fase
      FROM partido p
+     JOIN fase f ON f.id = p.fase_id
      JOIN equipo el ON el.id = p.equipo_local_id
      JOIN equipo ev ON ev.id = p.equipo_visitante_id
      LEFT JOIN sede s ON s.id = p.sede_id
@@ -447,6 +457,9 @@ export const obtenerGestionTorneo: Servicio<
       equipoVisitanteNombre: fila.equipo_visitante_nombre,
       golesLocal: fila.goles_local,
       golesVisitante: fila.goles_visitante,
+      penalesLocal: fila.penales_local,
+      penalesVisitante: fila.penales_visitante,
+      esEliminacion: fila.tipo_fase === 'knockout',
       estado: fila.estado,
       fechaHoraProgramada: fila.fecha_hora_programada?.toISOString() ?? null,
       sedeNombre: fila.sede_nombre,

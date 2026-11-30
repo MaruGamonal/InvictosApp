@@ -246,6 +246,7 @@ describe('obtenerGestionTorneo', () => {
         equipoVisitanteNombre: 'Racing del Barrio',
         golesLocal: null,
         golesVisitante: null,
+        esEliminacion: false,
         estado: 'unscheduled',
         version: 1,
         fechaHoraProgramada: null,

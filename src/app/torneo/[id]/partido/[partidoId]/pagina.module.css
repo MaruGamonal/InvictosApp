@@ -476,6 +476,15 @@
   justify-content: center;
 }
 
+/* Cómo se definió una llave empatada: debajo del marcador, sin competir con él. */
+.penales {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
 /* Se movió (`06`, D-30): la fecha de antes, marcada como cambio. */
 .dato dd.fechaOriginal {
   color: var(--advertencia-texto);

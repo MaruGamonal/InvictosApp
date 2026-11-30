@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { GOLES_MAXIMOS_POR_EQUIPO } from '@/lib/marcador';
+import { ESTADOS_QUE_ESPERAN_RESULTADO, GOLES_MAXIMOS_POR_EQUIPO } from '@/lib/marcador';
 import type { Contexto } from '@/lib/contexto';
 import type { Servicio } from '@/lib/servicio';
 import { obtenerPool } from '@/db/cliente';
@@ -119,6 +119,13 @@ const esquemaEntrada = z.object({
    * `rol_en_torneo = 'player'`) de alguno de los dos equipos.
    */
   jugadorDelPartidoPerfilId: z.string().uuid().nullable().optional(),
+  /**
+   * Sólo en un partido de **llave** que terminó empatado: cómo se
+   * definió. Los dos juntos y distintos; en cualquier otro partido no
+   * van (ver más abajo).
+   */
+  penalesLocal: z.number().int().min(0).max(GOLES_MAXIMOS_POR_EQUIPO).optional(),
+  penalesVisitante: z.number().int().min(0).max(GOLES_MAXIMOS_POR_EQUIPO).optional(),
 });
 export type CargarResultadoInput = z.infer<typeof esquemaEntrada>;
 
@@ -127,6 +134,8 @@ export interface CargarResultadoResultado {
   estadoResultado: 'loaded' | 'confirmed';
   golesLocal: number;
   golesVisitante: number;
+  penalesLocal: number | null;
+  penalesVisitante: number | null;
   version: number;
 }
 
@@ -142,6 +151,7 @@ interface FilaPartido {
   goles_visitante: number | null;
   version: number;
   torneo_estado: string;
+  tipo_fase: 'league' | 'knockout';
   puntos_victoria: number;
   puntos_empate: number;
   puntos_derrota: number;
@@ -199,8 +209,10 @@ export const cargarResultado: Servicio<CargarResultadoInput, CargarResultadoResu
     `SELECT p.torneo_id, p.grupo_id, p.equipo_local_id, p.equipo_visitante_id, p.estado,
             p.goles_local, p.goles_visitante, p.version, p.estado_resultado,
             t.estado AS torneo_estado, t.puntos_victoria, t.puntos_empate, t.puntos_derrota,
-            t.solo_organizador_carga_resultados
-     FROM partido p JOIN torneo t ON t.id = p.torneo_id
+            t.solo_organizador_carga_resultados, f.tipo_fase
+     FROM partido p
+     JOIN torneo t ON t.id = p.torneo_id
+     JOIN fase f ON f.id = p.fase_id
      WHERE p.id = $1`,
     [datos.partidoId],
   );
@@ -245,6 +257,20 @@ export const cargarResultado: Servicio<CargarResultadoInput, CargarResultadoResu
     throw crearError('RESULTADO_CON_OBJECION_ABIERTA');
   }
 
+  // Un equipo carga sólo mientras el partido **espera** resultado: es el
+  // mismo criterio con el que `obtenerPartido` decide si le muestra el
+  // formulario. El servicio no lo repetía, y por API un capitán podía
+  // recargar un resultado que el organizador ya había confirmado —el
+  // partido volvía a `loaded` y la tabla cambiaba— o pisar el que cargó
+  // el rival en vez de confirmarlo u objetarlo (T29). Con eso la objeción
+  // dejaba de tener sentido: ¿para qué objetar si se puede sobrescribir?
+  //
+  // Corregir un resultado ya cargado es del organizador (T15); el rival
+  // tiene su camino propio, que es responder.
+  if (estadoResultado === 'loaded' && !ESTADOS_QUE_ESPERAN_RESULTADO.has(partido.estado)) {
+    throw crearError('RESULTADO_YA_CARGADO');
+  }
+
   if (datos.version !== partido.version) {
     throw crearError('CONFLICTO_DE_VERSION', {
       version: partido.version,
@@ -260,6 +286,34 @@ export const cargarResultado: Servicio<CargarResultadoInput, CargarResultadoResu
       { campo: 'partidoId', problema: 'Un partido cancelado no puede tener un resultado cargado.' },
     ]);
   }
+
+  // Penales (eliminación directa). En una llave un empate no define
+  // nada: sin esto se cargaba un 1 a 1 en una semifinal y la final no se
+  // podía generar nunca (`generarFixture`). Se piden **sólo** ahí; en
+  // cualquier otro partido sobran, y aceptarlos dejaría un dato que
+  // ninguna pantalla sabe explicar.
+  const traePenales = datos.penalesLocal !== undefined || datos.penalesVisitante !== undefined;
+  const esLlaveEmpatada =
+    partido.tipo_fase === 'knockout' && datos.golesLocal === datos.golesVisitante;
+  if (esLlaveEmpatada) {
+    if (datos.penalesLocal === undefined || datos.penalesVisitante === undefined) {
+      throw crearError('LLAVE_EMPATADA_SIN_DEFINICION');
+    }
+    if (datos.penalesLocal === datos.penalesVisitante) {
+      throw crearError('DATOS_INVALIDOS', [
+        { campo: 'penalesLocal', problema: 'Los penales no pueden terminar empatados.' },
+      ]);
+    }
+  } else if (traePenales) {
+    throw crearError('DATOS_INVALIDOS', [
+      {
+        campo: 'penalesLocal',
+        problema: 'Los penales sólo se cargan en un partido de eliminación que terminó empatado.',
+      },
+    ]);
+  }
+  const penalesLocal = esLlaveEmpatada ? datos.penalesLocal! : null;
+  const penalesVisitante = esLlaveEmpatada ? datos.penalesVisitante! : null;
 
   const equiposDelPartido = new Set([partido.equipo_local_id, partido.equipo_visitante_id]);
   if (datos.eventos && datos.eventos.length > 0) {
@@ -388,6 +442,10 @@ export const cargarResultado: Servicio<CargarResultadoInput, CargarResultadoResu
       "estado = 'played'",
       'estado_resultado = $4',
       'cargado_por_usuario_id = $5',
+      // Siempre se escriben: corregir un 1 a 1 a un 2 a 1 tiene que
+      // borrar los penales que ya no corresponden.
+      'penales_local = $6',
+      'penales_visitante = $7',
       'fecha_carga_resultado = now()',
       'version = version + 1',
     ];
@@ -397,6 +455,8 @@ export const cargarResultado: Servicio<CargarResultadoInput, CargarResultadoResu
       datos.golesVisitante,
       estadoResultado,
       contexto.usuarioId,
+      penalesLocal,
+      penalesVisitante,
     ];
     if (datos.jugadorDelPartidoPerfilId !== undefined) {
       valoresUpdate.push(datos.jugadorDelPartidoPerfilId);
@@ -617,6 +677,8 @@ export const cargarResultado: Servicio<CargarResultadoInput, CargarResultadoResu
     estadoResultado,
     golesLocal: datos.golesLocal,
     golesVisitante: datos.golesVisitante,
+    penalesLocal,
+    penalesVisitante,
     version: nuevaVersion,
   };
 };

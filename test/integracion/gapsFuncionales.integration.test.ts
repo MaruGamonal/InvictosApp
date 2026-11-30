@@ -5,7 +5,6 @@ import { cargarResultado } from '@/services/competencia/cargarResultado';
 import { disputarResultado } from '@/services/competencia/disputarResultado';
 import { crearEquipo } from '@/services/equipos/crearEquipo';
 import { solicitarInscripcion } from '@/services/inscripciones/solicitarInscripcion';
-import { generarFixture } from '@/services/fixture/generarFixture';
 import { avanzarEstado } from '@/services/torneos/avanzarEstado';
 import { crearTorneo } from '@/services/torneos/crearTorneo';
 import { definirFormato } from '@/services/torneos/definirFormato';
@@ -20,7 +19,8 @@ import {
 
 /**
  * Gaps funcionales conocidos — validación del 30/11/2026
- * (`docs/contexto/validacion-funcional-2026-11-30.md`).
+ * (`docs/contexto/validacion-funcional-2026-11-30.md`). Los gaps 1 y 2 ya
+ * se resolvieron y sus pruebas viven en `cargaDelCapitan` y `llaveConPenales`.
  *
  * Cada prueba afirma lo que **dice la documentación** (`06`, `11`, `05`)
  * y hoy **falla**, porque el producto todavía no lo cumple. Están
@@ -76,69 +76,6 @@ describe('F-12 · D-95 — resultado cargado por el organizador', () => {
       capitanVisitante.contexto,
     );
     expect(objecion.estadoResultado).toBe('disputed');
-  });
-});
-
-describe('F-11/F-12 · un capitán no pasa por encima de la respuesta del rival', () => {
-  it.fails('[1] no puede recargar un resultado que el organizador ya confirmó', async () => {
-    const { escenario, partido, capitanLocal } = await ligaEnCurso();
-    const cargado = await cargarResultado(
-      { partidoId: partido.id, version: partido.version, golesLocal: 0, golesVisitante: 3 },
-      escenario.titular.contexto,
-    );
-
-    await expect(
-      cargarResultado(
-        { partidoId: partido.id, version: cargado.version, golesLocal: 5, golesVisitante: 0 },
-        capitanLocal.contexto,
-      ),
-    ).rejects.toThrow();
-  });
-
-  it.fails(
-    '[1] el rival no puede pisar el resultado cargado por el otro capitán: confirma u objeta',
-    async () => {
-      const { partido, capitanLocal, capitanVisitante } = await ligaEnCurso();
-      const cargado = await cargarResultado(
-        { partidoId: partido.id, version: partido.version, golesLocal: 2, golesVisitante: 1 },
-        capitanLocal.contexto,
-      );
-      expect(cargado.estadoResultado).toBe('loaded');
-
-      await expect(
-        cargarResultado(
-          { partidoId: partido.id, version: cargado.version, golesLocal: 1, golesVisitante: 2 },
-          capitanVisitante.contexto,
-        ),
-      ).rejects.toThrow();
-    },
-  );
-});
-
-describe('F-10 · eliminación directa — un empate se tiene que poder definir', () => {
-  it.fails('[2] con las semifinales empatadas, la final se puede generar', async () => {
-    const escenario = await crearTorneoDePrueba({ formato: 'knockout', cupoEquipos: 4 });
-    await inscribirEquipos(escenario, 4);
-    await generarYConfirmarFixture(escenario);
-
-    const { rows: semis } = await pool().query<{ id: string; version: number; fase_id: string }>(
-      'SELECT id, version, fase_id FROM partido WHERE torneo_id = $1',
-      [escenario.torneoId],
-    );
-    for (const semi of semis) {
-      await cargarResultado(
-        { partidoId: semi.id, version: semi.version, golesLocal: 1, golesVisitante: 1 },
-        escenario.titular.contexto,
-      );
-    }
-
-    // No hay campo de penales ni de ganador en `cargarResultado`: la única
-    // salida sería mentir el marcador.
-    const propuesta = await generarFixture(
-      { faseId: semis[0]!.fase_id },
-      escenario.titular.contexto,
-    );
-    expect(propuesta.partidos).toHaveLength(1);
   });
 });
 
