@@ -88,6 +88,8 @@
 }
 
 .botonPrincipal {
+  /* 44px (`05`, 2.1). */
+  min-height: 44px;
   background: var(--acento);
   color: var(--acento-texto-sobre);
   border: none;

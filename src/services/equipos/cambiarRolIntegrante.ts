@@ -17,7 +17,14 @@ import { invalidarCacheEquipo } from '@/lib/cache';
  * quién es capitán) se actualiza junto con el vínculo nuevo, en la misma
  * transacción — nunca puede quedar uno sin el otro.
  *
- * `delegate` y `coach` son designaciones directas sobre alguien que **ya
+ * `player` también se designa y se quita acá: es lo que le permite al
+ * capitán —que al crear el equipo puede no haberse anotado como
+ * jugador— sumarse al plantel de juego, y así entrar a la lista de buena
+ * fe como jugador, con goles, tarjetas y "jugador del partido". Quitar
+ * `player` a quien no tiene otro rol en el equipo no se hace acá: eso es
+ * sacarlo del plantel, y tiene su propia acción.
+ *
+ * `delegate`, `coach` y `player` son designaciones directas sobre alguien que **ya
  * está en el plantel**: a diferencia de `invitarIntegrante`, no pasan
  * por un estado `invited` — el capitán ya tiene su confianza, es una
  * reconfiguración interna, no una propuesta que alguien de afuera tenga
@@ -27,7 +34,7 @@ import { invalidarCacheEquipo } from '@/lib/cache';
 const esquemaEntrada = z.object({
   equipoId: z.string().uuid(),
   perfilId: z.string().uuid(),
-  rol: z.enum(['captain', 'delegate', 'coach']),
+  rol: z.enum(['captain', 'delegate', 'coach', 'player']),
   accion: z.enum(['asignar', 'quitar']),
 });
 export type CambiarRolIntegranteInput = z.infer<typeof esquemaEntrada>;
@@ -110,7 +117,7 @@ export const cambiarRolIntegrante: Servicio<CambiarRolIntegranteInput, { ok: tru
     }
   }
 
-  // delegate | coach
+  // delegate | coach | player
   if (datos.accion === 'asignar') {
     if (!yaIntegraElPlantel) {
       throw crearError('DATOS_INVALIDOS', [
@@ -131,7 +138,24 @@ export const cambiarRolIntegrante: Servicio<CambiarRolIntegranteInput, { ok: tru
     return { ok: true };
   }
 
-  // quitar delegate | coach — no toca sus otros vínculos (p.ej. player) en el equipo.
+  if (datos.rol === 'player') {
+    const { rows: otros } = await pool.query(
+      `SELECT 1 FROM integrante_equipo
+       WHERE equipo_id = $1 AND perfil_id = $2 AND estado_vinculo = 'active' AND rol_equipo <> 'player'`,
+      [datos.equipoId, datos.perfilId],
+    );
+    if (otros.length === 0) {
+      throw crearError('DATOS_INVALIDOS', [
+        {
+          campo: 'rol',
+          problema:
+            'Es su único rol en el equipo: para que deje de estar, usá «Quitar del plantel».',
+        },
+      ]);
+    }
+  }
+
+  // quitar delegate | coach | player — no toca sus otros vínculos en el equipo.
   await pool.query(
     `UPDATE integrante_equipo SET estado_vinculo = 'left', fecha_baja = now()
      WHERE equipo_id = $1 AND perfil_id = $2 AND rol_equipo = $3 AND estado_vinculo = 'active'`,

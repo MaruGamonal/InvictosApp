@@ -122,10 +122,9 @@ export default async function PaginaPerfilOrganizador({
             <span className={styles.statEtiqueta}>Años activo</span>
           </div>
         </div>
-        <p className={styles.caption}>
-          Trayectoria factual, no un puntaje: es lo único que se muestra hasta que haya volumen para
-          mostrar más.
-        </p>
+        {/* Sacado: "Trayectoria factual, no un puntaje: es lo único que se
+            muestra hasta que haya volumen…" le explicaba al visitante un
+            criterio interno del producto (`08`, 8). */}
 
         <section>
           <h2 className={styles.tituloSeccion}>Trayectoria</h2>

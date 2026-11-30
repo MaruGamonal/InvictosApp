@@ -117,6 +117,11 @@
 }
 
 .enlaceEditar {
+  /* 44px (`05`, 2.1): medía 43. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   text-align: center;
   font: 700 15px/1 var(--fuente-texto);
   background: var(--acento);

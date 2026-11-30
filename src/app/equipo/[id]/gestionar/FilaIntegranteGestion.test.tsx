@@ -209,4 +209,39 @@ describe('FilaIntegranteGestion', () => {
       ),
     );
   });
+
+  /**
+   * El capitán que juega: al crear el equipo podía no haber quedado como
+   * jugador, y no tenía forma de sumarse. Sin ese rol entraba a la lista
+   * de buena fe "sin cupo" — sin goles, tarjetas ni jugador del partido.
+   */
+  it('el capitán, sobre sí mismo, puede sumarse como jugador', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });
+    vi.stubGlobal('fetch', fetchMock);
+    const { getByText } = render(
+      <FilaIntegranteGestion
+        equipoId="equipo-1"
+        perfilId="perfil-yo"
+        nombreVisible="Ana"
+        fotoUrl={null}
+        rolesEquipo={['captain']}
+        esUnoMismo
+        esCapitanViewer
+      />,
+    );
+    fireEvent.click(getByText('Sumarme como jugador/a'));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/equipos/cambiar-rol',
+        expect.objectContaining({
+          body: JSON.stringify({
+            equipoId: 'equipo-1',
+            perfilId: 'perfil-yo',
+            rol: 'player',
+            accion: 'asignar',
+          }),
+        }),
+      ),
+    );
+  });
 });

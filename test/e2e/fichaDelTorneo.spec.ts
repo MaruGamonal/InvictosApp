@@ -30,6 +30,24 @@ test.describe('la ficha pública del torneo', () => {
     await expect(page).toHaveURL(new RegExp(`/torneo/${escenario.torneoId}/tabla`));
   });
 
+  /** Quien llega por un link tiene que ver en qué sección está (revisión de diseño). */
+  test('la pestaña de la sección actual está marcada', async ({ page }) => {
+    const secciones = page.getByRole('navigation', { name: 'Secciones del torneo' });
+    await expect(secciones.getByRole('link', { name: 'Ficha' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await page.goto(`/torneo/${escenario.torneoId}/tabla`);
+    await expect(secciones.getByRole('link', { name: 'Tabla' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(secciones.getByRole('link', { name: 'Ficha' })).not.toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
   /**
    * El resultado que dejó el sembrado fue 3 a 1, así que la tabla tiene
    * filas: sin ningún resultado cargado, `posicion` queda vacía y la

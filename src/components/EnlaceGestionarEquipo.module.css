@@ -10,3 +10,15 @@
   color: var(--identidad-texto-secundario);
   text-decoration: underline;
 }
+
+/* Sobre fondo claro, debajo de un estado vacío. */
+.enlaceCompletar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 8px;
+  font: 700 14px/1 var(--fuente-texto);
+  color: var(--acento-oscuro);
+  text-decoration: none;
+}

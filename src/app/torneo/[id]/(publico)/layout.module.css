@@ -66,7 +66,11 @@
 }
 
 .nav a {
-  padding: 12px 14px;
+  /* 44px de alto (`05`, 2.1): medían 43. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
   font-family: var(--fuente-texto);
   font-weight: 600;
   font-size: 14px;
@@ -78,6 +82,13 @@
 
 .nav a:hover {
   color: var(--color-texto);
+}
+
+/* La sección en la que estás: texto pleno y el subrayado de acento, como
+   las pestañas de la gestión del torneo. */
+.nav a.pestanaActiva {
+  color: var(--color-texto);
+  border-bottom-color: var(--acento);
 }
 
 .contenido {

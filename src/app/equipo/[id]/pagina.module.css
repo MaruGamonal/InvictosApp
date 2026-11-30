@@ -253,6 +253,8 @@
 }
 
 .enlaceIntegrante {
+  /* 44px (`05`, 2.1): medían 36. */
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 10px;

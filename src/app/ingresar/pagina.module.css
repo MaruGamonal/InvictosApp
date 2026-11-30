@@ -64,7 +64,8 @@
   gap: 6px;
 }
 
-.campo label {
+.campo label,
+.etiquetaCampo {
   font-weight: 600;
   font-size: 13px;
   color: var(--ink-600);
@@ -185,6 +186,8 @@
 }
 
 .segmentoBoton {
+  /* 44px (`05`, 2.1): medían 42. */
+  min-height: 44px;
   flex: 1;
   border: 1px solid var(--borde-neutro);
   border-radius: var(--radio-pill);

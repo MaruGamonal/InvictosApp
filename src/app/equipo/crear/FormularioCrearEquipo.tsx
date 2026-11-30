@@ -41,6 +41,10 @@ export function FormularioCrearEquipo({ provincias }: Props) {
   const [nombre, setNombre] = useState('');
   const [categoriaGenero, setCategoriaGenero] = useState('');
   const [ciudadId, setCiudadId] = useState('');
+  // Sí por defecto: en el fútbol amateur quien arma el equipo casi
+  // siempre juega. Sin el rol de jugador no podía sumar goles, tarjetas
+  // ni ser jugador del partido.
+  const [vaAJugar, setVaAJugar] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const avisos = useAvisos();
@@ -89,6 +93,7 @@ export function FormularioCrearEquipo({ provincias }: Props) {
           nombre,
           categoriaGenero,
           ciudadId: ciudadId || undefined,
+          vaAJugar,
         }),
       });
       const cuerpo = await respuesta.json();
@@ -226,6 +231,15 @@ export function FormularioCrearEquipo({ provincias }: Props) {
           onChange={setCiudadId}
         />
       </div>
+
+      <label className={styles.checkbox}>
+        <input
+          type="checkbox"
+          checked={vaAJugar}
+          onChange={(evento) => setVaAJugar(evento.target.checked)}
+        />
+        También juego en este equipo
+      </label>
 
       <button
         type="submit"

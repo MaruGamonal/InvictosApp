@@ -390,6 +390,8 @@
 }
 
 .formularioChico button[type='submit'] {
+  /* 44px (`05`, 2.1): "Guardar cambios", "Guardar reglas"… medían 38. */
+  min-height: 44px;
   background: var(--acento);
   color: var(--acento-texto-sobre);
   border: none;
@@ -601,8 +603,8 @@
    de la fila entera. */
 .botonCriterio {
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 44px; /* `05`, 2.1: medían 36 */
+  height: 44px;
   border: 1px solid var(--borde-neutro);
   border-radius: var(--radio-boton);
   background: var(--color-superficie);
