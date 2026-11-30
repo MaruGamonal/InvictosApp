@@ -144,6 +144,7 @@ const CATALOGO: Record<Campo, Record<string, Etiqueta>> = {
   },
   'torneo.modalidad': {
     f5: { etiqueta: 'Fútbol 5', color: 'neutro' },
+    f6: { etiqueta: 'Fútbol 6', color: 'neutro' },
     f7: { etiqueta: 'Fútbol 7', color: 'neutro' },
     f8: { etiqueta: 'Fútbol 8', color: 'neutro' },
     f9: { etiqueta: 'Fútbol 9', color: 'neutro' },

@@ -4,6 +4,7 @@ import { obtenerPool } from '@/db/cliente';
 import { crearError } from '@/lib/errores';
 import { validarEntrada } from '@/lib/validacion';
 import { verificarCuentaConfirmada } from '@/lib/cuentaConfirmada';
+import { MODALIDADES } from '@/lib/modalidades';
 
 /**
  * UC-10 — Crear un equipo: entidad permanente y transversal a los
@@ -23,7 +24,7 @@ const esquemaEntrada = z.object({
   escudoUrl: z.string().url().optional(),
   colores: z.string().trim().optional(),
   ciudadId: z.string().uuid().optional(),
-  modalidadHabitual: z.enum(['f5', 'f7', 'f8', 'f9', 'f11']).optional(),
+  modalidadHabitual: z.enum(MODALIDADES).optional(),
   categoriaGenero: z.enum(['male', 'female', 'mixed']),
   /**
    * Si quien lo crea también va a jugar. Por defecto sí: en el fútbol

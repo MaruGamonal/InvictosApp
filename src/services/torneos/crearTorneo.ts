@@ -5,6 +5,7 @@ import { crearError } from '@/lib/errores';
 import { validarEntrada } from '@/lib/validacion';
 import { verificarPermisoOrganizacion } from '@/lib/permisos';
 import { verificarOrdenDeFechas } from './_fechas';
+import { MODALIDADES } from '@/lib/modalidades';
 
 /**
  * UC-16 — Crear un torneo, siempre en `draft` y visible solo para la
@@ -26,7 +27,7 @@ const esquemaEntrada = z.object({
   organizacionId: z.string().uuid(),
   nombre: z.string().trim().min(1),
   descripcion: z.string().trim().optional(),
-  modalidad: z.enum(['f5', 'f7', 'f8', 'f9', 'f11']),
+  modalidad: z.enum(MODALIDADES),
   categoriaGenero: z.enum(['male', 'female', 'mixed']),
   categoriaEdad: z
     .enum(['open', 'u13', 'u15', 'u17', 'u20', 'veterans_35', 'veterans_45'])

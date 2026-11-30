@@ -3,6 +3,7 @@ import type { Servicio } from '@/lib/servicio';
 import { obtenerPool } from '@/db/cliente';
 import { crearError } from '@/lib/errores';
 import { validarEntrada } from '@/lib/validacion';
+import type { Modalidad } from '@/lib/modalidades';
 
 /**
  * Ranking por ciudad, modalidad y categoría del equipo — **no existe un
@@ -33,7 +34,7 @@ export type RankingResultado =
   | {
       disponible: true;
       ciudadNombre: string;
-      modalidad: 'f5' | 'f7' | 'f8' | 'f9' | 'f11';
+      modalidad: Modalidad;
       categoriaGenero: 'male' | 'female' | 'mixed';
       equipos: EquipoRankeado[];
     }
@@ -48,7 +49,7 @@ export const obtenerRanking: Servicio<ObtenerRankingInput, RankingResultado> = a
   const { rows: equipoRows } = await pool.query<{
     ciudad_id: string | null;
     ciudad_nombre: string | null;
-    modalidad_habitual: 'f5' | 'f7' | 'f8' | 'f9' | 'f11' | null;
+    modalidad_habitual: Modalidad | null;
     categoria_genero: 'male' | 'female' | 'mixed';
   }>(
     `SELECT e.ciudad_id, c.nombre AS ciudad_nombre, e.modalidad_habitual, e.categoria_genero

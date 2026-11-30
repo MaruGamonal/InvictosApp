@@ -3,6 +3,7 @@ import type { Servicio } from '@/lib/servicio';
 import { obtenerPool } from '@/db/cliente';
 import { validarEntrada } from '@/lib/validacion';
 import { paginar } from '@/lib/paginacion';
+import { MODALIDADES } from '@/lib/modalidades';
 
 /**
  * Buscar equipos (nav "Equipos"): a diferencia del Descubrimiento de
@@ -12,7 +13,6 @@ import { paginar } from '@/lib/paginacion';
  * primero por elegir dónde juega.
  */
 
-const MODALIDADES = ['f5', 'f7', 'f8', 'f9', 'f11'] as const;
 const CATEGORIAS_GENERO = ['male', 'female', 'mixed'] as const;
 const TAMANO_PAGINA_DEFECTO = 20;
 

@@ -17,13 +17,13 @@ import { listarCiudadesCacheado } from '../torneos/_datos';
 import { elegirCiudadEnEquipos } from '../torneos/_acciones';
 import { buscarEquiposCacheado } from './_datos';
 import styles from './pagina.module.css';
+import { MODALIDADES } from '@/lib/modalidades';
 
 export const metadata: Metadata = {
   title: conNombreProducto('Buscar equipos'),
   description: 'Encontrá equipos de fútbol amateur por nombre.',
 };
 
-const MODALIDADES = ['f5', 'f7', 'f8', 'f9', 'f11'] as const;
 const CATEGORIAS_GENERO = ['male', 'female', 'mixed'] as const;
 
 interface SearchParams {

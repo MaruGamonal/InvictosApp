@@ -8,6 +8,7 @@ import {
   calcularDuracionTorneo,
   type DuracionTorneo,
 } from '@/lib/duracionTorneo';
+import { MODALIDADES } from '@/lib/modalidades';
 
 /**
  * UC-22 — Buscar y filtrar torneos: **el activo del producto** (`06`,
@@ -44,7 +45,6 @@ import {
  * certamen a la búsqueda.
  */
 
-const MODALIDADES = ['f5', 'f7', 'f8', 'f9', 'f11'] as const;
 const CATEGORIAS_EDAD = ['open', 'u13', 'u15', 'u17', 'u20', 'veterans_35', 'veterans_45'] as const;
 const ESTADOS_DESCUBRIBLES = [
   'registration_open',

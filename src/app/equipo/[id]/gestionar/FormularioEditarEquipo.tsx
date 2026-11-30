@@ -7,6 +7,7 @@ import { BuscadorCiudad, type ProvinciaConCiudades } from '@/components/Buscador
 import { Escudo } from '@/components/Escudo';
 import { useAvisos } from '@/components/avisos/Avisos';
 import styles from './pagina.module.css';
+import { OPCIONES_DE_MODALIDAD } from '@/lib/modalidades';
 
 interface Props {
   equipoId: string;
@@ -24,14 +25,13 @@ const CATEGORIAS_GENERO = [
   { valor: 'mixed', etiqueta: 'Mixto' },
 ];
 
-const MODALIDADES = [
-  { valor: '', etiqueta: 'Sin definir' },
-  { valor: 'f5', etiqueta: 'Fútbol 5' },
-  { valor: 'f7', etiqueta: 'Fútbol 7' },
-  { valor: 'f8', etiqueta: 'Fútbol 8' },
-  { valor: 'f9', etiqueta: 'Fútbol 9' },
-  { valor: 'f11', etiqueta: 'Fútbol 11' },
-];
+/**
+ * La modalidad del equipo es opcional —`modalidadHabitual` en
+ * `actualizarEquipo`—, así que la lista lleva adelante la opción vacía
+ * que el torneo no tiene. El resto sale de `modalidades.ts`, para que
+ * agregar una no pida acordarse de este archivo.
+ */
+const OPCIONES = [{ valor: '', etiqueta: 'Sin definir' }, ...OPCIONES_DE_MODALIDAD];
 
 /** UC-10 — cliente de `POST /api/equipos/actualizar`. Capitán o Delegado. */
 export function FormularioEditarEquipo({
@@ -177,7 +177,7 @@ export function FormularioEditarEquipo({
         value={modalidadHabitual}
         onChange={(evento) => setModalidadHabitual(evento.target.value)}
       >
-        {MODALIDADES.map((opcion) => (
+        {OPCIONES.map((opcion) => (
           <option key={opcion.valor} value={opcion.valor}>
             {opcion.etiqueta}
           </option>

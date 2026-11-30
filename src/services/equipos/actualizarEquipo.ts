@@ -5,6 +5,7 @@ import { crearError } from '@/lib/errores';
 import { validarEntrada } from '@/lib/validacion';
 import { verificarPermisoEquipo } from '@/lib/permisos';
 import { invalidarCacheEquipo } from '@/lib/cache';
+import { MODALIDADES } from '@/lib/modalidades';
 
 /**
  * UC-10 — Actualizar los datos de identidad del equipo. Capitán o Delegado.
@@ -23,7 +24,7 @@ const esquemaEntrada = z.object({
   escudoUrl: z.string().url().optional(),
   colores: z.string().trim().optional(),
   ciudadId: z.string().uuid().optional(),
-  modalidadHabitual: z.enum(['f5', 'f7', 'f8', 'f9', 'f11']).optional(),
+  modalidadHabitual: z.enum(MODALIDADES).optional(),
   categoriaGenero: z.enum(['male', 'female', 'mixed']).optional(),
 });
 

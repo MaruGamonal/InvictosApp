@@ -9,18 +9,11 @@ import { Escudo } from '@/components/Escudo';
 import { useAvisos } from '@/components/avisos/Avisos';
 import styles from '../../ingresar/pagina.module.css';
 import { CabeceraDeTarea } from '@/components/CabeceraDeTarea';
+import { OPCIONES_DE_MODALIDAD } from '@/lib/modalidades';
 
 interface Props {
   provincias: ProvinciaListada[];
 }
-
-const MODALIDADES = [
-  { valor: 'f5', etiqueta: 'Fútbol 5' },
-  { valor: 'f7', etiqueta: 'Fútbol 7' },
-  { valor: 'f8', etiqueta: 'Fútbol 8' },
-  { valor: 'f9', etiqueta: 'Fútbol 9' },
-  { valor: 'f11', etiqueta: 'Fútbol 11' },
-];
 
 const CATEGORIAS_GENERO = [
   { valor: 'male', etiqueta: 'Masculino' },
@@ -231,7 +224,7 @@ export function FormularioCrearTorneo({ provincias }: Props) {
           <option value="" disabled>
             Elegí una modalidad
           </option>
-          {MODALIDADES.map((opcion) => (
+          {OPCIONES_DE_MODALIDAD.map((opcion) => (
             <option key={opcion.valor} value={opcion.valor}>
               {opcion.etiqueta}
             </option>
