@@ -23,9 +23,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin-left: -6px;
+  width: 44px; /* `05`, 2.1: medía 32; el margen deja la flecha donde estaba */
+  height: 44px;
+  margin-left: -12px;
   color: inherit;
   flex: none;
 }
@@ -54,6 +54,8 @@
 
 .pestana,
 .pestanaActiva {
+  /* 44px (`05`, 2.1): medían 40. */
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   padding: 10px 12px;

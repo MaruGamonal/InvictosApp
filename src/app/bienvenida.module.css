@@ -132,6 +132,11 @@
 }
 
 .enlaceDescubrir {
+  /* 44px (`05`, 2.1): medía 41. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   font-weight: 600;
   font-size: 14px;
   color: var(--identidad-texto-secundario);

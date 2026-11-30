@@ -18,7 +18,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-height: 44px; /* `05`, 2.1: la acción del visitante en la cabecera. */
   background: none;
   color: inherit;
   font-family: var(--fuente-texto);

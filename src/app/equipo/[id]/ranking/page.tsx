@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Escudo } from '@/components/Escudo';
 import { EstadoVacio } from '@/components/EstadoVacio';
+import { EnlaceGestionarEquipo } from '@/components/EnlaceGestionarEquipo';
 import { obtenerEtiqueta } from '@/lib/etiquetas';
 import { esErrorDeAplicacion } from '@/lib/errores';
 import { conNombreProducto } from '@/lib/nombreProducto';
@@ -36,7 +37,11 @@ export default async function PaginaRanking({ params }: { params: Promise<{ id: 
       <h1 className={`fuente-display ${styles.titulo}`}>Ranking</h1>
 
       {!ranking.disponible ? (
-        <EstadoVacio mensaje="Este equipo todavía no tiene ciudad y modalidad definidas — hacen falta las dos para armar un ranking." />
+        <>
+          <EstadoVacio mensaje="Este equipo todavía no tiene ciudad y modalidad definidas — hacen falta las dos para armar un ranking." />
+          {/* Para el capitán o un delegado, el camino a cargarlas. */}
+          <EnlaceGestionarEquipo equipoId={id} completar="Completar ciudad y modalidad →" />
+        </>
       ) : (
         <>
           <div className={styles.chips}>

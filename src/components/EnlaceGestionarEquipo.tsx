@@ -6,6 +6,13 @@ import styles from './EnlaceGestionarEquipo.module.css';
 
 export interface EnlaceGestionarEquipoProps {
   equipoId: string;
+  /**
+   * En vez del enlace de la cabecera, uno para completar un dato que falta
+   * (sobre fondo claro, y sólo para quien gestiona): "el ranking necesita
+   * ciudad y modalidad" no le servía de nada al capitán sin un camino a
+   * cargarlas.
+   */
+  completar?: string;
 }
 
 /** Quien lleva el equipo: edita, invita y arma las listas de buena fe (`10`, 4.3). */
@@ -26,7 +33,7 @@ const ROLES_QUE_GESTIONAN = ['captain', 'delegate'];
  * darle, del otro lado, una × al lado de su propio nombre. Reportado en
  * vivo.
  */
-export function EnlaceGestionarEquipo({ equipoId }: EnlaceGestionarEquipoProps) {
+export function EnlaceGestionarEquipo({ equipoId, completar }: EnlaceGestionarEquipoProps) {
   const [roles, setRoles] = useState<string[]>([]);
 
   useEffect(() => {
@@ -46,6 +53,14 @@ export function EnlaceGestionarEquipo({ equipoId }: EnlaceGestionarEquipoProps) 
   if (roles.length === 0) return null;
 
   const gestiona = roles.some((rol) => ROLES_QUE_GESTIONAN.includes(rol));
+
+  if (completar) {
+    return gestiona ? (
+      <Link href={`/equipo/${equipoId}/gestionar`} className={styles.enlaceCompletar}>
+        {completar}
+      </Link>
+    ) : null;
+  }
 
   return (
     <Link href={`/equipo/${equipoId}/gestionar`} className={styles.enlace}>

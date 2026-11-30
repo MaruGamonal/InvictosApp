@@ -1,6 +1,6 @@
 .boton {
-  width: 40px;
-  height: 40px;
+  width: 44px; /* `05`, 2.1 */
+  height: 44px;
   flex: none;
   border: 1.5px solid var(--ink-600);
   border-radius: var(--radio-pill);

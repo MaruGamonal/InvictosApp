@@ -60,6 +60,10 @@
 }
 
 .enlacePeligro {
+  /* 44px (`05`, 2.1): "Archivar este equipo" medía 30. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   align-self: center;
   background: none;
   border: none;
@@ -207,6 +211,8 @@
 
 .formularioChico input[type='text'],
 .formularioChico select {
+  /* 44px (`05`, 2.1). */
+  min-height: 44px;
   border: 1px solid var(--borde-neutro);
   border-radius: var(--radio-campo);
   padding: 11px 12px;
@@ -216,6 +222,8 @@
 }
 
 .formularioChico button[type='submit'] {
+  /* 44px (`05`, 2.1): medían 38. */
+  min-height: 44px;
   background: var(--acento);
   color: var(--acento-texto-sobre);
   border: none;

@@ -19,7 +19,7 @@ interface Props {
 }
 
 const ROLES_DESIGNABLES: Array<{
-  rol: 'captain' | 'delegate' | 'coach';
+  rol: 'captain' | 'delegate' | 'coach' | 'player';
   etiqueta: string;
   confirmar?: string;
 }> = [
@@ -30,7 +30,14 @@ const ROLES_DESIGNABLES: Array<{
   },
   { rol: 'delegate', etiqueta: 'Pasar a delegado/a' },
   { rol: 'coach', etiqueta: 'Hacer DT' },
+  { rol: 'player', etiqueta: 'Sumar como jugador/a' },
 ];
+
+const QUITAR: Record<'delegate' | 'coach' | 'player', string> = {
+  delegate: 'Quitar como delegado',
+  coach: 'Quitar como DT',
+  player: 'Quitar como jugador',
+};
 
 /** Fila de plantel en la gestión del equipo: badges de rol con quitar en línea, o "Dejar equipo" sobre uno mismo. */
 export function FilaIntegranteGestion({
@@ -74,7 +81,7 @@ export function FilaIntegranteGestion({
     }
   }
 
-  function designar(rol: 'captain' | 'delegate' | 'coach', confirmar?: string) {
+  function designar(rol: 'captain' | 'delegate' | 'coach' | 'player', confirmar?: string) {
     if (enviando) return;
     if (confirmar && !window.confirm(confirmar)) return;
     llamar(
@@ -85,7 +92,7 @@ export function FilaIntegranteGestion({
     );
   }
 
-  function quitarRol(rol: 'delegate' | 'coach') {
+  function quitarRol(rol: 'delegate' | 'coach' | 'player') {
     if (enviando) return;
     llamar(
       `${rol}:quitar`,
@@ -107,6 +114,16 @@ export function FilaIntegranteGestion({
   }
 
   const rolesFaltantes = ROLES_DESIGNABLES.filter((opcion) => !rolesEquipo.includes(opcion.rol));
+  // "Jugador" se puede sacar sólo si le queda otro rol: si es el único,
+  // sacarlo es sacarlo del equipo, y eso es "Quitar del plantel".
+  const rolesQuitables = rolesEquipo.filter(
+    (rol): rol is 'delegate' | 'coach' | 'player' =>
+      rol === 'delegate' || rol === 'coach' || (rol === 'player' && rolesEquipo.length > 1),
+  );
+  // El capitán no se cambia sus propios roles de gestión, pero sí puede
+  // anotarse o borrarse como jugador: es la forma de entrar a la lista
+  // de buena fe con goles y tarjetas.
+  const yoComoJugador = esUnoMismo && esCapitanViewer;
   const puedeQuitarRapido = esUnoMismo ? !esCapitan : esCapitanViewer && !esCapitan;
 
   return (
@@ -138,6 +155,23 @@ export function FilaIntegranteGestion({
         )}
       </div>
 
+      {yoComoJugador && (
+        <button
+          type="button"
+          className={styles.botonSecundarioChico}
+          onClick={() =>
+            rolesEquipo.includes('player') ? quitarRol('player') : designar('player')
+          }
+          disabled={enviando !== null}
+        >
+          {enviando?.startsWith('player:')
+            ? 'Aplicando…'
+            : rolesEquipo.includes('player')
+              ? 'Dejar de jugar (sigo como capitán)'
+              : 'Sumarme como jugador/a'}
+        </button>
+      )}
+
       {!esUnoMismo && esCapitanViewer && (
         <>
           <button
@@ -160,19 +194,17 @@ export function FilaIntegranteGestion({
                   {enviando === `${opcion.rol}:asignar` ? 'Aplicando…' : opcion.etiqueta}
                 </button>
               ))}
-              {rolesEquipo
-                .filter((rol) => rol === 'delegate' || rol === 'coach')
-                .map((rol) => (
-                  <button
-                    key={rol}
-                    type="button"
-                    className={styles.botonSecundarioChico}
-                    onClick={() => quitarRol(rol)}
-                    disabled={enviando !== null}
-                  >
-                    Quitar como {rol === 'delegate' ? 'delegado' : 'DT'}
-                  </button>
-                ))}
+              {rolesQuitables.map((rol) => (
+                <button
+                  key={rol}
+                  type="button"
+                  className={styles.botonSecundarioChico}
+                  onClick={() => quitarRol(rol)}
+                  disabled={enviando !== null}
+                >
+                  {enviando === `${rol}:quitar` ? 'Aplicando…' : QUITAR[rol]}
+                </button>
+              ))}
               {esCapitan && (
                 <button
                   type="button"

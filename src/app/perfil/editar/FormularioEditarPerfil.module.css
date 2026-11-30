@@ -5,6 +5,8 @@
 }
 
 .chip {
+  /* 44px (`05`, 2.1): medían 36. */
+  min-height: 44px;
   border: 1px solid var(--borde-neutro);
   border-radius: var(--radio-pill);
   padding: 9px 16px;

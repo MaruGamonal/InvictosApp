@@ -84,13 +84,6 @@
   color: var(--color-texto-terciario);
 }
 
-.caption {
-  color: var(--color-texto-terciario);
-  font-size: 12px;
-  line-height: 1.4;
-  margin: -8px 0 0;
-}
-
 .tituloSeccion {
   font-family: var(--fuente-display);
   font-size: 15px;

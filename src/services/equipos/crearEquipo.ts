@@ -25,9 +25,17 @@ const esquemaEntrada = z.object({
   ciudadId: z.string().uuid().optional(),
   modalidadHabitual: z.enum(['f5', 'f7', 'f8', 'f9', 'f11']).optional(),
   categoriaGenero: z.enum(['male', 'female', 'mixed']),
+  /**
+   * Si quien lo crea también va a jugar. Por defecto sí: en el fútbol
+   * amateur el capitán casi siempre juega, y sin el rol `player` entraba
+   * a la lista de buena fe como "sin cupo" —sin goles, tarjetas ni
+   * jugador del partido—, sin ningún camino para corregirlo.
+   */
+  vaAJugar: z.boolean().default(true),
 });
 
-export type CrearEquipoInput = z.infer<typeof esquemaEntrada>;
+// `z.input`: `vaAJugar` tiene valor por defecto, así que quien llama puede omitirlo.
+export type CrearEquipoInput = z.input<typeof esquemaEntrada>;
 
 export interface CrearEquipoResultado {
   id: string;
@@ -85,8 +93,9 @@ export const crearEquipo: Servicio<CrearEquipoInput, CrearEquipoResultado> = asy
 
     await cliente.query(
       `INSERT INTO integrante_equipo (equipo_id, perfil_id, rol_equipo, estado_vinculo, fecha_incorporacion)
-       VALUES ($1, $2, 'captain', 'active', now())`,
-      [equipoId, perfilId],
+       SELECT $1, $2, rol, 'active', now()
+       FROM unnest($3::text[]) AS rol`,
+      [equipoId, perfilId, datos.vaAJugar ? ['captain', 'player'] : ['captain']],
     );
 
     await cliente.query('COMMIT');

@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
 import { Badge } from '@/components/Badge';
 import { Escudo } from '@/components/Escudo';
 import { BotonSeguir } from '@/components/BotonSeguir';
@@ -10,6 +9,7 @@ import { obtenerEtiqueta } from '@/lib/etiquetas';
 import { formatearCantidadSeguidores } from '@/lib/seguidores';
 import { obtenerFichaOFallar, obtenerReglamentosCacheados } from '../_datos';
 import styles from './layout.module.css';
+import { PestanasTorneo } from './PestanasTorneo';
 
 /**
  * Cabecera y navegación compartidas por las cuatro rutas públicas del
@@ -82,13 +82,7 @@ export default async function LayoutTorneo({
         </div>
       </header>
 
-      <nav className={styles.nav} aria-label="Secciones del torneo">
-        <Link href={`/torneo/${id}`}>Ficha</Link>
-        <Link href={`/torneo/${id}/fixture`}>Fixture</Link>
-        <Link href={`/torneo/${id}/tabla`}>Tabla</Link>
-        <Link href={`/torneo/${id}/estadisticas`}>Estadísticas</Link>
-        {ficha.tieneReglamento && <Link href={`/torneo/${id}/reglamento`}>Reglamento</Link>}
-      </nav>
+      <PestanasTorneo torneoId={id} conReglamento={ficha.tieneReglamento} />
 
       <main className={styles.contenido}>{children}</main>
     </div>

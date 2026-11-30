@@ -158,8 +158,13 @@ export function FormularioEditarPerfil({ perfil, provincias }: Props) {
       </div>
 
       <div className={styles.campo}>
-        <span>Posición (opcional)</span>
-        <div className={propios.chips}>
+        {/* Etiqueta con el mismo estilo que "Nombre visible" y "Ciudad", y
+            asociada al grupo: era un <span> suelto, en otro tamaño, que el
+            lector de pantalla no vinculaba con las opciones. */}
+        <span id="etiqueta-posicion" className={styles.etiquetaCampo}>
+          Posición (opcional)
+        </span>
+        <div className={propios.chips} role="group" aria-labelledby="etiqueta-posicion">
           {POSICIONES.map((opcion) => (
             <button
               key={opcion.valor}
@@ -175,8 +180,10 @@ export function FormularioEditarPerfil({ perfil, provincias }: Props) {
       </div>
 
       <div className={styles.campo}>
-        <span>Visibilidad del perfil</span>
-        <div className={propios.cards}>
+        <span id="etiqueta-visibilidad" className={styles.etiquetaCampo}>
+          Visibilidad del perfil
+        </span>
+        <div className={propios.cards} role="group" aria-labelledby="etiqueta-visibilidad">
           <button
             type="button"
             onClick={() => setVisibilidad('public')}
