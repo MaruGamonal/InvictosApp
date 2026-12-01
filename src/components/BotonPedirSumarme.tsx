@@ -132,24 +132,37 @@ export function BotonPedirSumarme({ equipoId, deshabilitado = false }: BotonPedi
 
   const esperando = estado.paso === 'enviado' || estado.paso === 'retirando';
 
+  // `grupoEnFila` no arma caja propia (`display: contents`): el botón
+  // queda en la misma fila que "Seguir" y "Compartir", y el aviso y
+  // "Retirar" bajan a renglones propios, centrados. Antes el botón y el
+  // aviso iban juntos en un grupo que no entraba en la fila: quedaban
+  // tres renglones desalineados (reportado con captura).
   return (
-    <div className={styles.envoltorio}>
-      <button
-        type="button"
-        onClick={esperando ? retirar : alTocar}
-        disabled={estado.paso === 'enviando' || estado.paso === 'retirando' || deshabilitado}
-        className={styles.botonActivo}
-      >
-        {estado.paso === 'retirando'
-          ? 'Retirando…'
-          : estado.paso === 'enviado'
-            ? 'Retirar la solicitud'
-            : estado.paso === 'enviando'
-              ? 'Enviando…'
-              : 'Pedir sumarme'}
-      </button>
+    <div className={styles.grupoEnFila}>
+      {esperando ? (
+        // Lo que se ve es el estado, como "Siguiendo ✓". Retirar es
+        // deshacer, y era el botón relleno de acento: el más llamativo de
+        // la pantalla.
+        <span className={styles.estadoPedido} role="status">
+          {estado.paso === 'retirando' ? 'Retirando…' : 'Solicitud enviada ✓'}
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={alTocar}
+          disabled={estado.paso === 'enviando' || deshabilitado}
+          className={styles.botonActivo}
+        >
+          {estado.paso === 'enviando' ? 'Enviando…' : 'Pedir sumarme'}
+        </button>
+      )}
       {estado.paso === 'enviado' && (
-        <span className={styles.mensajeEspera}>Ya pediste sumarte: falta que te respondan.</span>
+        <>
+          <span className={styles.mensajeEspera}>Ya pediste sumarte: falta que te respondan.</span>
+          <button type="button" className={styles.enlaceRetirar} onClick={retirar}>
+            Retirar la solicitud
+          </button>
+        </>
       )}
       {estado.paso === 'error' && <span className={styles.mensajeError}>{estado.mensaje}</span>}
     </div>

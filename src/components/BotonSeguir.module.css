@@ -42,21 +42,53 @@
   border-color: var(--acento);
 }
 
-/* Los dos mensajes que acompañan a "Pedir sumarme" (`BotonPedirSumarme`).
-   `mensajeError` se usaba desde antes y no estaba definido acá: el error
-   salía sin estilo, que es lo que pasa siempre que una clase de un módulo
-   CSS no existe — `styles.loQueSea` es `undefined` y nadie se queja. */
+/* "Pedir sumarme" (`BotonPedirSumarme`): sin caja propia, para que el
+   botón quede en la fila de "Seguir" y "Compartir" (ver el componente). */
+.grupoEnFila {
+  display: contents;
+}
+
+/* Solicitud enviada: el estado, con borde y sin relleno, como
+   "Siguiendo ✓". No es un botón: retirarla es el enlace de abajo. */
+.estadoPedido {
+  composes: boton;
+  cursor: default;
+}
+
+/* El aviso, el error y "Retirar" van en renglones propios debajo de la
+   fila de acciones (`order` los manda al final; `flex-basis: 100%`, a su
+   propio renglón). En la cabecera oscura, con los grises y rojos para
+   fondo oscuro: el gris de texto secundario medía 2,6–3,2:1 de contraste
+   ahí (WCAG 1.4.3 pide 4,5:1). */
+.mensajeEspera,
+.mensajeError,
+.enlaceRetirar {
+  order: 1;
+  flex-basis: 100%;
+  text-align: center;
+}
+
 .mensajeEspera,
 .mensajeError {
-  font: 400 12px/1.4 var(--fuente-texto);
-  text-align: center;
-  max-width: 220px;
+  font: 400 13px/1.4 var(--fuente-texto);
 }
 
 .mensajeEspera {
-  color: var(--color-texto-secundario);
+  color: var(--identidad-texto-secundario);
 }
 
+/* El rojo de error es para fondo claro; en la cabecera oscura no se lee.
+   El borde de error es el mismo tono, claro. */
 .mensajeError {
-  color: var(--error-texto);
+  color: var(--error-borde);
+}
+
+.enlaceRetirar {
+  min-height: 44px;
+  background: none;
+  border: none;
+  color: var(--identidad-texto);
+  font: 600 13px/1 var(--fuente-texto);
+  text-decoration: underline;
+  cursor: pointer;
 }
