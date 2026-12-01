@@ -1,0 +1,53 @@
+.resultados {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  overflow: hidden;
+}
+
+/**
+ * Cada resultado es un blanco táctil de 44px, no una fila de tabla: se
+ * toca con el pulgar y lo que decide es a quién le das el control de
+ * tu organización.
+ */
+.opcion {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--color-borde);
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.resultados li:last-child .opcion {
+  border-bottom: none;
+}
+
+.opcion:hover,
+.opcion:focus-visible {
+  background: var(--fondo-sutil);
+}
+
+.nombre {
+  font-weight: 600;
+}
+
+.correo {
+  font-size: 0.875rem;
+  color: var(--color-texto-secundario);
+}
+
+.estado {
+  margin: 0 0 16px;
+  font-size: 0.875rem;
+  color: var(--color-texto-secundario);
+}

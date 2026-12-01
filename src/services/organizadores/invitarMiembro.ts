@@ -21,15 +21,29 @@ import { obtenerClienteAdmin } from '@/lib/supabase/admin';
  * Idempotente (`10`, 2.6): invitar dos veces no duplica el vínculo. Si
  * la persona sigue `invited` (no confirmó todavía), se le reenvía el
  * acceso — es el mecanismo natural para "no me llegó el correo".
+ *
+ * **Dos formas de decir a quién.** Por `email`, como siempre, que es la
+ * única que sirve para alguien que todavía no tiene cuenta. O por
+ * `usuarioId`, que es lo que devuelve
+ * `buscarPersonasParaAdministrar`: ahí la persona ya existe y quien
+ * invita la eligió de una lista, sin haber visto su correo entero. Esa
+ * segunda forma es la que hace que tapar el correo en el buscador
+ * signifique algo — si para invitar hubiera que mandar la dirección,
+ * el navegador tendría que haberla recibido.
  */
 
 const URL_DEL_SITIO = () => process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
-const esquemaEntrada = z.object({
-  organizacionId: z.string().uuid(),
-  email: z.string().trim().email(),
-  nombreCompleto: z.string().trim().min(1).optional(),
-});
+const esquemaEntrada = z
+  .object({
+    organizacionId: z.string().uuid(),
+    email: z.string().trim().email().optional(),
+    usuarioId: z.string().uuid().optional(),
+    nombreCompleto: z.string().trim().min(1).optional(),
+  })
+  .refine((d) => Boolean(d.email) !== Boolean(d.usuarioId), {
+    message: 'Hay que indicar un correo o una persona ya existente, no los dos ni ninguno.',
+  });
 export type InvitarMiembroInput = z.infer<typeof esquemaEntrada>;
 
 export interface InvitarMiembroResultado {
@@ -45,9 +59,37 @@ export const invitarMiembro: Servicio<InvitarMiembroInput, InvitarMiembroResulta
   await verificarPermisoOrganizacion(contexto, datos.organizacionId, 'gestionar_administradores');
 
   const pool = obtenerPool();
+
+  // Elegida de la lista del buscador: la persona ya existe y acá no se
+  // crea nada. El correo se lee de la base —nunca llegó al navegador—
+  // y sólo se usa para reenviarle el acceso si todavía no entró.
+  if (datos.usuarioId) {
+    const { rows } = await pool.query<{ id: string; email: string; estado: string }>(
+      'SELECT id, email, estado FROM usuario WHERE id = $1',
+      [datos.usuarioId],
+    );
+    const persona = rows[0];
+    if (!persona) throw crearError('NO_ENCONTRADO');
+
+    if (persona.estado === 'invited') {
+      const supabase = obtenerClienteAdmin();
+      await supabase.auth.admin.inviteUserByEmail(persona.email, {
+        redirectTo: `${URL_DEL_SITIO()}/auth/callback`,
+      });
+    }
+
+    await pool.query(
+      `INSERT INTO miembro_organizacion (usuario_id, organizacion_id, rol) VALUES ($1, $2, 'admin')
+       ON CONFLICT (organizacion_id, usuario_id, rol) DO NOTHING`,
+      [persona.id, datos.organizacionId],
+    );
+    return { usuarioId: persona.id, rol: 'admin' };
+  }
+
+  const email = datos.email!;
   const { rows: existente } = await pool.query<{ id: string; estado: string }>(
     'SELECT id, estado FROM usuario WHERE email = $1',
-    [datos.email],
+    [email],
   );
 
   let usuarioId: string;
@@ -55,7 +97,7 @@ export const invitarMiembro: Servicio<InvitarMiembroInput, InvitarMiembroResulta
     usuarioId = existente[0].id;
     if (existente[0].estado === 'invited') {
       const supabase = obtenerClienteAdmin();
-      await supabase.auth.admin.inviteUserByEmail(datos.email, {
+      await supabase.auth.admin.inviteUserByEmail(email, {
         redirectTo: `${URL_DEL_SITIO()}/auth/callback`,
       });
     }
@@ -67,7 +109,7 @@ export const invitarMiembro: Servicio<InvitarMiembroInput, InvitarMiembroResulta
     }
 
     const supabase = obtenerClienteAdmin();
-    const { data, error } = await supabase.auth.admin.inviteUserByEmail(datos.email, {
+    const { data, error } = await supabase.auth.admin.inviteUserByEmail(email, {
       redirectTo: `${URL_DEL_SITIO()}/auth/callback`,
       data: { nombre_visible: datos.nombreCompleto },
     });
@@ -78,7 +120,7 @@ export const invitarMiembro: Servicio<InvitarMiembroInput, InvitarMiembroResulta
     usuarioId = data.user.id;
     await pool.query(
       `INSERT INTO usuario (id, email, nombre_completo, estado) VALUES ($1, $2, $3, 'invited')`,
-      [usuarioId, datos.email, datos.nombreCompleto],
+      [usuarioId, email, datos.nombreCompleto],
     );
   }
 
