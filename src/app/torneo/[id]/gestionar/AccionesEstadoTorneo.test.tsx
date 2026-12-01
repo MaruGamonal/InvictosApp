@@ -112,5 +112,29 @@ describe('AccionesEstadoTorneo', () => {
         estadoDestino: 'finished',
       });
     });
+
+    // Gap 16 de la validación funcional (`06` D-23b): con objeciones sin
+    // resolver no se sugiere finalizar, y la confirmación dice lo que se pierde.
+    it('con objeciones abiertas, no lo sugiere y avisa que después ya no se corrige', () => {
+      const fetchFalso = vi.fn();
+      vi.stubGlobal('fetch', fetchFalso);
+      render(
+        <AccionesEstadoTorneo
+          torneoId="t-1"
+          estado="in_progress"
+          tienePartidos
+          partidosPendientes={0}
+          objecionesAbiertas={2}
+        />,
+      );
+      expect(screen.queryByText(/Ya se jugaron todos los partidos/)).toBeNull();
+      const finalizar = screen.getByRole('button', { name: 'Finalizar torneo' });
+      expect(finalizar.className).toMatch(/botonSecundarioChico/);
+
+      fireEvent.click(finalizar);
+      expect(screen.getByText(/Hay 2 resultados objetados sin resolver/)).toBeInTheDocument();
+      expect(screen.getByText(/ya no corregirlo/)).toBeInTheDocument();
+      expect(fetchFalso).not.toHaveBeenCalled();
+    });
   });
 });

@@ -52,6 +52,9 @@ export default async function PaginaEstado({ params }: { params: Promise<{ id: s
             ['unscheduled', 'scheduled', 'postponed'].includes(partido.estado),
           ).length
         }
+        objecionesAbiertas={
+          gestion.partidos.filter((partido) => partido.estadoResultado === 'disputed').length
+        }
       />
 
       <div className={stylesCompartidos.seccion}>

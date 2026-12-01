@@ -1,6 +1,6 @@
 # Validación funcional — toda la aplicación — 30/11/2026
 
-> **Estado al 01/12/2026:** los 2 bloqueantes, los 9 altos y los 4 medios (gaps 1 a 15) están **resueltos**, cada uno con sus pruebas; el detalle está en cada gap. Siguen abiertos el bajo 16 y las preguntas. Ver "Flujos después de los arreglos".
+> **Estado al 01/12/2026:** los 2 bloqueantes, los 9 altos y los 4 medios (gaps 1 a 15) están **resueltos**, igual que los tres bajos (16 a 18), cada uno con sus pruebas; el detalle está en cada gap. Sólo quedan las preguntas. Ver "Flujos después de los arreglos".
 
 **Veredicto:** **no listo**. Hay 2 bloqueantes y 9 altos. Los bloqueantes son: un capitán puede pisar un resultado ya confirmado, y en eliminación directa un empate deja el torneo sin poder seguir. La red automática está entera en verde, pero no cubre ninguno de estos casos.
 
@@ -157,7 +157,9 @@
 
 ### Bajos
 
-16. **Finalizar el torneo con objeciones abiertas no lo advierte.** El aviso cuenta partidos sin jugar, no disputas (`AccionesEstadoTorneo.tsx:166`). Es una sugerencia sin regla escrita.
+16. ✅ **RESUELTO (01/12)** — **Finalizar el torneo con objeciones abiertas no lo advierte.** El aviso cuenta partidos sin jugar, no disputas (`AccionesEstadoTorneo.tsx:166`). Es una sugerencia sin regla escrita.
+    - **Arreglo aplicado:** con objeciones sin resolver, "Finalizar torneo" deja de ser la acción sugerida. La confirmación dice cuántas hay y qué se pierde: después de finalizar sólo se pueden dejar como están, ya no corregir (la carga de resultados exige el torneo en curso). Tiene apoyo en `06` D-23b: finalizar es manual porque el organizador suele tener que "resolver una disputa" antes.
+    - **Pruebas:** `AccionesEstadoTorneo.test.tsx` › "con objeciones abiertas, no lo sugiere…"
 17. ✅ **RESUELTO (01/12)** — **`src/lib/accionesPendientes.ts:10` dice que la inscripción no se retoma, y eso ya se resolvió.** Comentario desactualizado.
 18. ✅ **RESUELTO (01/12, con el gap 6)** — **El texto `motivo_no_disputado` guarda el código crudo** (`"(motivo: withdrew)"`). Hoy no se muestra en ningún lado (ver el gap 6), pero el día que se muestre va a llevar vocabulario de sistema.
 
@@ -208,7 +210,7 @@
 | F-10 Fixture                  | ❌    | ✅    | —                                                               |
 | F-11 Carga de resultados      | ❌    | ✅    | ❓ ¿la corrección reinicia la ventana de 72 h?                  |
 | F-12 Confirmar / objetar      | ❌    | ✅    | —                                                               |
-| F-13 Ciclo de vida            | ⚠️    | ⚠️    | 16: finalizar con objeciones abiertas no lo advierte; ❓ tipo de aviso |
+| F-13 Ciclo de vida            | ⚠️    | ✅    | ❓ tipo de aviso para cambios de fecha, sede o cupo             |
 | F-14 Baja del torneo          | ❌    | ✅    | ❓ ¿notificar a los rivales?                                    |
 | F-17 Seguir y notificaciones  | ⚠️    | ✅    | —                                                               |
 
