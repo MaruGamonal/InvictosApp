@@ -72,12 +72,24 @@ export const inscribirEquipoManual: Servicio<
     let categoriaGeneroEquipo: string;
 
     if (datos.equipoId) {
-      const { rows } = await cliente.query<{ id: string; categoria_genero: string }>(
-        'SELECT id, categoria_genero FROM equipo WHERE id = $1',
-        [datos.equipoId],
-      );
+      const { rows } = await cliente.query<{
+        id: string;
+        categoria_genero: string;
+        estado: string;
+      }>('SELECT id, categoria_genero, estado FROM equipo WHERE id = $1', [datos.equipoId]);
       const equipo = rows[0];
       if (!equipo) throw crearError('NO_ENCONTRADO');
+      // Archivar es la baja lógica del equipo (UC-15): dejarlo entrar a
+      // un torneo nuevo lo revive por la puerta de atrás, y encima
+      // desde el lado del organizador, que no tiene por qué saber que
+      // ese equipo ya no existe. `buscarEquipos` no lo ofrece, pero
+      // esconder la opción no alcanza: el `equipoId` viaja en el
+      // pedido. Mismo rechazo que `solicitarIngreso`.
+      if (equipo.estado === 'archived') {
+        throw crearError('DATOS_INVALIDOS', [
+          { campo: 'equipoId', problema: 'Este equipo está archivado.' },
+        ]);
+      }
 
       const { rows: existente } = await cliente.query(
         'SELECT 1 FROM inscripcion WHERE torneo_id = $1 AND equipo_id = $2',
