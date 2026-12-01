@@ -50,6 +50,26 @@ export function BotonPedirSumarme({ equipoId, deshabilitado = false }: BotonPedi
 
   useEffect(() => {
     let cancelado = false;
+    // `?sumarme=1` lo pone `/ingresar` al volver: la persona tocó
+    // «Pedir sumarme» sin sesión, se le pidió la cuenta, y acá se
+    // **completa** el pedido (`05` 4.1: cuando el registro interrumpe una
+    // acción, la completa al terminar). Antes volvía a `/inicio` sin el
+    // equipo ni el pedido. Se saca de la URL para que recargar no lo
+    // repita, y sólo se envía si todavía no es parte ni lo pidió.
+    let retomarPedido = false;
+    if (typeof window !== 'undefined') {
+      const parametros = new URLSearchParams(window.location.search);
+      retomarPedido = parametros.get('sumarme') === '1';
+      if (retomarPedido) {
+        parametros.delete('sumarme');
+        const consulta = parametros.toString();
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${consulta ? `?${consulta}` : ''}`,
+        );
+      }
+    }
     fetch(`/api/equipos/mi-rol?equipoId=${equipoId}`)
       .then((respuesta) => (respuesta.ok ? respuesta.json() : null))
       .then((cuerpo) => {
@@ -58,6 +78,8 @@ export function BotonPedirSumarme({ equipoId, deshabilitado = false }: BotonPedi
           setEstado({ paso: 'ya-soy-miembro' });
         } else if (cuerpo?.data?.solicitudPendiente) {
           setEstado({ paso: 'enviado' });
+        } else if (retomarPedido && !deshabilitado) {
+          void alTocar();
         }
       })
       .catch(() => {});
@@ -79,7 +101,7 @@ export function BotonPedirSumarme({ equipoId, deshabilitado = false }: BotonPedi
       const cuerpo = await respuesta.json().catch(() => null);
 
       if (respuesta.status === 401) {
-        router.push('/ingresar');
+        router.push(`/ingresar?accion=sumarme&equipoId=${equipoId}`);
         return;
       }
       if (!respuesta.ok) {

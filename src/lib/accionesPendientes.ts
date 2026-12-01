@@ -9,11 +9,11 @@
  * `services/notificaciones/registrarEjecutorSeguir.ts`: con eso la ruta
  * "seguir sin cuenta → registrarse → ya sigue" queda completa.
  *
- * La que falta es `solicitar_inscripcion` (UC-24): quien toca «Inscribir
- * a mi equipo» sin cuenta se registra y la solicitud **no** se retoma.
- * El servicio existe (`services/equipos/solicitarIngreso.ts` y
- * `services/inscripciones/`), así que es registrar el ejecutor, no
- * construir el dominio.
+ * Las otras dos acciones que interrumpe la cuenta no pasan por acá, a
+ * propósito: «Inscribir a mi equipo» y «Pedir sumarme» se retoman
+ * **volviendo al lugar** (`/torneo/{id}?inscribir=1`,
+ * `/equipo/{id}?sumarme=1`), donde la pantalla las completa a la vista.
+ * Ver `app/ingresar/page.tsx`.
  */
 
 export interface AccionPendiente {

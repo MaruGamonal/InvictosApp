@@ -37,6 +37,13 @@ export interface FichaTorneo {
   costoInscripcion: number | null;
   costoPlanilla: number | null;
   estado: string;
+  /**
+   * Por qué se canceló (`04` 4.16), si se canceló. Es información
+   * pública: UC-21 pide que inscriptos y seguidores lo vean, y un torneo
+   * que desaparece sin explicación destruye la confianza (`05` §5).
+   */
+  motivoCancelacion: string | null;
+  motivoCancelacionDetalle: string | null;
   visibilidad: string;
   formato: string;
   cupoEquipos: number;
@@ -89,6 +96,8 @@ interface FilaTorneo {
   costo_inscripcion: string | null;
   costo_planilla: string | null;
   estado: string;
+  motivo_cancelacion: string | null;
+  motivo_cancelacion_detalle: string | null;
   visibilidad: string;
   formato: string;
   cupo_equipos: number;
@@ -294,7 +303,8 @@ export const obtenerFichaTorneo: Servicio<ObtenerFichaTorneoInput, FichaTorneo> 
     `SELECT t.id, t.nombre, t.descripcion, t.modalidad, t.categoria_genero, t.categoria_edad,
             c.id AS ciudad_id, c.nombre AS ciudad_nombre, t.direccion, t.latitud, t.longitud,
             t.costo_inscripcion, t.costo_planilla,
-            t.estado, t.visibilidad, t.formato, t.cupo_equipos,
+            t.estado, t.motivo_cancelacion, t.motivo_cancelacion_detalle,
+            t.visibilidad, t.formato, t.cupo_equipos,
             t.fecha_inicio_estimada, t.fecha_fin_estimada, t.imagen_url,
             o.id AS organizacion_id, o.nombre AS organizacion_nombre,
             o.logo_url AS organizacion_logo_url, o.nivel_verificacion AS organizacion_nivel_verificacion,
@@ -350,6 +360,9 @@ export const obtenerFichaTorneo: Servicio<ObtenerFichaTorneoInput, FichaTorneo> 
     costoInscripcion: torneo.costo_inscripcion != null ? Number(torneo.costo_inscripcion) : null,
     costoPlanilla: torneo.costo_planilla != null ? Number(torneo.costo_planilla) : null,
     estado: torneo.estado,
+    motivoCancelacion: torneo.estado === 'cancelled' ? torneo.motivo_cancelacion : null,
+    motivoCancelacionDetalle:
+      torneo.estado === 'cancelled' ? torneo.motivo_cancelacion_detalle : null,
     visibilidad: torneo.visibilidad,
     formato: torneo.formato,
     cupoEquipos: torneo.cupo_equipos,

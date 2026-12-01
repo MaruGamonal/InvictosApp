@@ -1,6 +1,6 @@
 # Validación funcional — toda la aplicación — 30/11/2026
 
-> **Estado al 30/11/2026, después de la validación:** los dos bloqueantes (gaps 1 y 2) están **resueltos**; el detalle está en cada uno. Los altos siguen abiertos.
+> **Estado al 01/12/2026:** los 2 bloqueantes (gaps 1 y 2) y los 9 altos (gaps 3 a 11) están **resueltos**, cada uno con sus pruebas; el detalle está en cada gap. Siguen abiertos los medios 12 a 15, el bajo 16 y las preguntas. Ver "Flujos después de los arreglos".
 
 **Veredicto:** **no listo**. Hay 2 bloqueantes y 9 altos. Los bloqueantes son: un capitán puede pisar un resultado ya confirmado, y en eliminación directa un empate deja el torneo sin poder seguir. La red automática está entera en verde, pero no cubre ninguno de estos casos.
 
@@ -43,20 +43,26 @@
 
 ### Altos
 
-3. **El rival no puede objetar un resultado que cargó el organizador.** Tipo: regla violada ⛔ · UC-32 · F-12 paso 3.
+3. ✅ **RESUELTO (01/12)** — **El rival no puede objetar un resultado que cargó el organizador.** Tipo: regla violada ⛔ · UC-32 · F-12 paso 3.
+   - **Arreglo aplicado:** `disputarResultado` admite un segundo camino. Si el resultado nació `confirmed` por carga del organizador, cualquiera de los dos equipos puede objetarlo. Se lo reconoce porque nadie lo confirmó: `fecha_confirmacion_resultado` es nula. El plazo es de 72 h desde la carga; en un relámpago, hasta que el torneo finaliza (D-100). Si ya hubo una objeción resuelta, la decisión del organizador es final. La regla vive en `_rival.ts` y la usan el servicio y `obtenerPartido`. La pantalla del partido ofrece sólo "No coincide", con el plazo a la vista: no hay nada que confirmar, porque el resultado ya cuenta.
+   - **Pruebas:** `gapsFuncionales` › [3]; `disputarResultado.test.ts` › "resultado cargado por el organizador" (6 casos).
    - **Qué pasa:** `disputarResultado` sólo admite `loaded` (`disputarResultado.ts:75`). Además, `resolverEquipoQueResponde` devuelve `null` cuando cargó alguien que no está en ningún plantel (`_rival.ts`), así que el capitán recibe `SIN_PERMISO`.
    - **Evidencia:** `gapsFuncionales` › "el equipo rival conserva la objeción durante 72 horas", que falla con `SIN_PERMISO`.
    - **Qué debería pasar:** `06` **D-95** dice: *"queda `confirmed` al instante… Pero el equipo rival conserva la objeción durante las mismas 72 horas"*. Lo mismo piden los criterios 3 y 4 de `11` T29.
    - **A quién afecta:** a los equipos de torneos donde el organizador no es neutral (D-95 lo dice explícitamente).
    - **Arreglo propuesto:** si cargó el organizador o un colaborador, que puedan objetar los dos equipos, sobre `confirmed` y dentro de las 72 h desde `fecha_carga_resultado`. Después del plazo, `RESULTADO_NO_OBJETABLE`. En un relámpago, hasta que el torneo pase a `finished`.
 
-4. **Una organización sin verificar no puede publicar su segundo torneo nunca, aunque el primero ya haya terminado.** Tipo: regla violada · UC-18 · F-04 paso 6.
+4. ✅ **RESUELTO (01/12)** — **Una organización sin verificar no puede publicar su segundo torneo nunca, aunque el primero ya haya terminado.** Tipo: regla violada · UC-18 · F-04 paso 6.
+   - **Arreglo aplicado:** el límite cuenta sólo torneos vivos (`registration_open`, `registration_closed`, `in_progress`, `suspended`). Un finalizado ya no ocupa el lugar.
+   - **Pruebas:** `gapsFuncionales` › [4].
    - **Qué pasa:** el límite cuenta `estado NOT IN ('draft','cancelled')` (`publicarTorneo.ts:90`), o sea que incluye los `finished`.
    - **Evidencia:** `gapsFuncionales` › "después de finalizar su torneo, puede publicar el siguiente", que falla con `LIMITE_TORNEOS_PUBLICADOS`.
    - **Qué debería pasar:** D-51 habla de *"un solo torneo publicado **a la vez**"*, con el fundamento de que *"el organizador real… en general tiene un torneo por vez"*.
    - **Arreglo propuesto:** contar sólo `registration_open`, `registration_closed`, `in_progress` y `suspended`.
 
-5. **Dos notificaciones accionables del catálogo no las emite nadie.** Tipo: efecto faltante · UC-24, UC-27 · F-07 paso 6, F-08 paso 1, F-09.
+5. ✅ **RESUELTO (01/12)** — **Dos notificaciones accionables del catálogo no las emite nadie.** Tipo: efecto faltante · UC-24, UC-27 · F-07 paso 6, F-08 paso 1, F-09.
+   - **Arreglo aplicado:** `solicitarInscripcion` emite `registration_received` al titular y a los administradores. No a los colaboradores, que no resuelven inscripciones (D-32): se agregó `incluirColaboradores: false` a `usuariosQueGestionanElTorneo`. `resolverInscripcion` emite `roster_required` al aprobar, con un enlace a la ficha del torneo, que ofrece la lista de buena fe.
+   - **Pruebas:** `gapsFuncionales` › [5] (3 casos).
    - **Qué pasa:** `registration_received` y `roster_required` sólo aparecen en `tipos.ts` y `enlace.ts`. Ningún servicio las emite.
    - **Evidencia:**
      - `gapsFuncionales` › "al organizador le llega `registration_received`" da 0 filas.
@@ -70,7 +76,9 @@
      - `solicitarInscripcion` notifica `registration_received` a `usuariosQueGestionanElTorneo`.
      - `resolverInscripcion` (al aprobar) notifica `roster_required` al capitán y al delegado.
 
-6. **Motivos que se guardan y nadie muestra: cancelación del torneo y baja del rival.** Tipo: efecto faltante · UC-21, UC-28 · F-13 paso 3, F-14 paso 3.
+6. ✅ **RESUELTO (01/12)** — **Motivos que se guardan y nadie muestra: cancelación del torneo y baja del rival.** Tipo: efecto faltante · UC-21, UC-28 · F-13 paso 3, F-14 paso 3.
+   - **Arreglo aplicado:** la ficha pública de un torneo cancelado muestra "Torneo cancelado" con el motivo del catálogo y el detalle. El detalle del partido muestra por qué no se jugó. La baja guarda un texto legible ("X se dio de baja del torneo. Motivo: El equipo se retiró.") en vez del código crudo. Esto también cierra el bajo 18.
+   - **Pruebas:** `gapsFuncionales` › [6] (2 casos).
    - **Qué pasa:**
      - `torneo.motivo_cancelacion` sólo se escribe (`cancelarTorneo.ts:64`). No lo lee ni la ficha pública ni la notificación.
      - `partido.motivo_no_disputado` tampoco lo lee ninguna pantalla.
@@ -81,18 +89,24 @@
      - `05` §5 sobre la baja: *"El diseño tiene que poder explicárselo a los rivales afectados"*.
    - **Arreglo propuesto:** devolver el motivo en `obtenerFichaTorneo` y en `obtenerFixturePublico`/`obtenerPartido`, y mostrarlo junto al badge.
 
-7. **Crear el equipo desde la inscripción pierde el torneo.** Tipo: retorno perdido · UC-10, UC-24 · F-07 paso 4.
+7. ✅ **RESUELTO (01/12)** — **Crear el equipo desde la inscripción pierde el torneo.** Tipo: retorno perdido · UC-10, UC-24 · F-07 paso 4.
+   - **Arreglo aplicado:** "Creá tu equipo" lleva a `/equipo/crear?torneoId=…`. Al crear, vuelve a `/torneo/{id}?inscribir=1`, con el panel abierto. La cabecera vuelve al torneo y el texto lo anticipa. El id se valida como UUID.
+   - **Pruebas:** `FormularioCrearEquipo.test.tsx` › "si llegó desde Inscribir a mi equipo…".
    - **Qué pasa:** en el paso "sin equipos", el enlace va a `/equipo/crear` sin contexto (`BotonInscribirEquipo.tsx:303`). Al crear, la pantalla manda a `/equipo/{id}` (`FormularioCrearEquipo.tsx:127`).
    - **Qué debería pasar:** `05` 4.4 dice *"El paso F es el que más se suele romper… Crear el equipo tiene que ocurrir dentro del flujo de inscripción, con el torneo esperándolo del otro lado"*.
    - **Arreglo propuesto:** `/equipo/crear?torneoId=…`, y al terminar ir a `/torneo/{torneoId}?inscribir=1` (el panel ya sabe reabrirse con ese parámetro).
 
-8. **"Pedir sumarme" sin sesión no vuelve al equipo.** Tipo: retorno perdido · UC-53 · F-06 paso 4.
+8. ✅ **RESUELTO (01/12)** — **"Pedir sumarme" sin sesión no vuelve al equipo.** Tipo: retorno perdido · UC-53 · F-06 paso 4.
+   - **Arreglo aplicado:** el 401 manda a `/ingresar?accion=sumarme&equipoId=…`. Al ingresar o registrarse, la persona vuelve a `/equipo/{id}?sumarme=1` y el botón **completa el pedido** a la vista, salvo que ya sea del equipo o ya lo haya pedido. `/ingresar` ahora acepta sólo UUID en los ids de las acciones pendientes.
+   - **Pruebas:** `BotonPedirSumarme.test.tsx` (3 casos).
    - **Qué pasa:** ante un 401 hace `router.push('/ingresar')` sin acción ni destino (`BotonPedirSumarme.tsx:82`). Después de ingresar, la persona cae en `/inicio`.
    - **Qué debería pasar:** `05` 4.1 dice *"cuando interrumpe, completa la acción al terminar"*.
    - **Ya conocido:** es el punto abierto **#10**, que se cerró el 02/10 sólo para "Inscribir a mi equipo". El título de ese punto hablaba de pedir sumarse, y eso **sigue abierto**.
    - **Arreglo propuesto:** `/ingresar?accion=sumarme&equipoId=…` y registrar el ejecutor en `accionesPendientes`.
 
-9. **Editar sólo la descripción avisa a todos que "cambió el reglamento".** Tipo: regla violada ⛔ · UC-19 · F-13 paso 1.
+9. ✅ **RESUELTO (01/12)** — **Editar sólo la descripción avisa a todos que "cambió el reglamento".** Tipo: regla violada ⛔ · UC-19 · F-13 paso 1.
+   - **Arreglo aplicado:** `actualizarTorneo` compara contra los valores guardados y notifica sólo si cambió la fecha de inicio, la sede o el cupo. El tipo de notificación sigue siendo una pregunta abierta (ver Preguntas).
+   - **Pruebas:** `gapsFuncionales` › [9].
    - **Qué pasa:**
      - El formulario manda siempre `cupoEquipos`, `direccion` y `fechaInicioEstimada` (`FormularioEditarTorneo.tsx:129`).
      - El servicio notifica si el campo **viene**, no si **cambió** (`actualizarTorneo.ts:161`).
@@ -101,7 +115,9 @@
    - **Qué debería pasar:** el criterio de `11` T10 dice *"cuando se le cambia la descripción, entonces se guarda sin notificar"*. D-22b: *"notificar todo entrena a la gente a ignorar las notificaciones"*.
    - **Arreglo propuesto:** comparar contra los valores actuales antes de notificar. Pregunta aparte: qué tipo usar para cambios de fecha, sede o cupo.
 
-10. **Una baja con el fixture armado y el torneo sin empezar, o suspendido, deja partidos fantasma.** Tipo: integridad · UC-28 · F-14 paso 2.
+10. ✅ **RESUELTO (01/12)** — **Una baja con el fixture armado y el torneo sin empezar, o suspendido, deja partidos fantasma.** Tipo: integridad · UC-28 · F-14 paso 2.
+   - **Arreglo aplicado:** la baja decide por "¿el equipo ya tiene partidos en el fixture?" y no por el estado del torneo. Si los tiene, aplica la regla de pendientes de D-08b y no promueve a nadie de la lista de espera.
+   - **Pruebas:** `gapsFuncionales` › [10]; `darDeBajaDelTorneo.test.ts` › "con el fixture armado pero el torneo suspendido…".
     - **Qué pasa:** los partidos pendientes sólo se resuelven si el torneo está `in_progress` (`darDeBajaDelTorneo.ts:168`).
       - Con `suspended`, o con `registration_closed` y el fixture confirmado, el equipo dado de baja sigue en el fixture con sus partidos pendientes.
       - Además se promueve a alguien de la lista de espera, que no está en ese fixture.
@@ -109,7 +125,9 @@
     - **Qué debería pasar:** `06` D-08b.
     - **Arreglo propuesto:** decidir por "¿hay fixture confirmado?" y no por el estado del torneo. Si lo hay, aplicar la regla de partidos pendientes.
 
-11. **"Reprogramar" un partido ya resuelto como walkover lo vuelve a `scheduled` sin revertir la tabla.** Tipo: estado / integridad · UC-30, UC-33 · F-10 paso 4, F-11 paso 5.
+11. ✅ **RESUELTO (01/12)** — **"Reprogramar" un partido ya resuelto como walkover lo vuelve a `scheduled` sin revertir la tabla.** Tipo: estado / integridad · UC-30, UC-33 · F-10 paso 4, F-11 paso 5.
+   - **Arreglo aplicado:** `programarPartido` acepta sólo `unscheduled`, `scheduled` y `postponed` (`ESTADOS_QUE_ESPERAN_RESULTADO`). Tampoco permite reprogramar con el torneo `finished` o `cancelled`.
+   - **Pruebas:** `gapsFuncionales` › [11].
     - **Qué pasa:** `programarPartido` sólo bloquea `played` (`programarPartido.ts:67`). Un `walkover` (o `cancelled`) pasa a `scheduled` con los goles y la tabla todavía aplicados. Lo mismo pasa con los walkovers que dejó una baja.
     - **Evidencia:** `gapsFuncionales` › "un partido dado por ganado por presentación no se puede reprogramar" **se reprogramó**.
     - **Qué debería pasar:** `11` T16: sólo `postponed → scheduled`. `04` 4.6.
@@ -132,8 +150,8 @@
 ### Bajos
 
 16. **Finalizar el torneo con objeciones abiertas no lo advierte.** El aviso cuenta partidos sin jugar, no disputas (`AccionesEstadoTorneo.tsx:166`). Es una sugerencia sin regla escrita.
-17. **`src/lib/accionesPendientes.ts:10` dice que la inscripción no se retoma, y eso ya se resolvió.** Comentario desactualizado.
-18. **El texto `motivo_no_disputado` guarda el código crudo** (`"(motivo: withdrew)"`). Hoy no se muestra en ningún lado (ver el gap 6), pero el día que se muestre va a llevar vocabulario de sistema.
+17. ✅ **RESUELTO (01/12)** — **`src/lib/accionesPendientes.ts:10` dice que la inscripción no se retoma, y eso ya se resolvió.** Comentario desactualizado.
+18. ✅ **RESUELTO (01/12, con el gap 6)** — **El texto `motivo_no_disputado` guarda el código crudo** (`"(motivo: withdrew)"`). Hoy no se muestra en ningún lado (ver el gap 6), pero el día que se muestre va a llevar vocabulario de sistema.
 
 ### Preguntas (documentación ambigua o contradictoria)
 
@@ -167,6 +185,25 @@
 | F-17 Seguir y notificaciones         | Registrado            | ⚠️        | tipos accionables sin emisor                  | 5        |
 | F-18 Tareas programadas              | Sistema               | ✅        | —                                             | 0        |
 
+## Flujos después de los arreglos (01/12)
+
+| Flujo                         | Antes | Ahora | Lo que queda                                                    |
+| ----------------------------- | ----- | ----- | --------------------------------------------------------------- |
+| F-02 Acceso                   | ⚠️    | ⚠️    | 12: las pantallas con sesión no vuelven tras ingresar           |
+| F-04 Borrador → publicado     | ❌    | ⚠️    | ❓ D-51 × D-103 (la división B de un evento sin verificar)      |
+| F-06 Armar el equipo          | ⚠️    | ⚠️    | 12: el enlace de una invitación con la sesión vencida           |
+| F-07 Descubrir → inscripto    | ❌    | ✅    | —                                                               |
+| F-08 Resolver inscripciones   | ⚠️    | ✅    | —                                                               |
+| F-09 Lista de buena fe        | ⚠️    | ✅    | —                                                               |
+| F-10 Fixture                  | ❌    | ✅    | —                                                               |
+| F-11 Carga de resultados      | ❌    | ⚠️    | 13: corregir no deja rastro del marcador anterior               |
+| F-12 Confirmar / objetar      | ❌    | ⚠️    | 14: en un relámpago, lo `loaded` espera a la tarea horaria      |
+| F-13 Ciclo de vida            | ⚠️    | ⚠️    | 16: finalizar con objeciones abiertas no lo advierte; ❓ tipo de aviso |
+| F-14 Baja del torneo          | ❌    | ✅    | ❓ ¿notificar a los rivales?                                    |
+| F-17 Seguir y notificaciones  | ⚠️    | ✅    | —                                                               |
+
+Los flujos que no figuran ya estaban en ✅.
+
 ## Cobertura por caso de uso
 
 Lo que se contrastó contra criterios de `11` y reglas de `06`. No es un conteo exhaustivo de cada criterio: dice dónde quedó cada caso.
@@ -192,8 +229,8 @@ Lo que se contrastó contra criterios de `11` y reglas de `06`. No es un conteo 
 
 ## Pruebas escritas durante la validación
 
-`test/integracion/gapsFuncionales.integration.test.ts`: 7 pruebas, una por gap abierto (3, 4, 5, 9, 10, 11) más la pregunta D-51 × D-103. Las de los gaps 1 y 2 se pasaron a pruebas normales en `cargaDelCapitan` y `llaveConPenales` cuando se resolvieron. Cada una afirma lo que dice la documentación y está marcada con `it.fails`. Así `npm run verify` queda en verde mientras el gap siga abierto.
+`test/integracion/gapsFuncionales.integration.test.ts`: una prueba (o más) por cada gap alto, todas **normales** desde que se resolvieron. Quedan como regresión. Los gaps 1 y 2 viven en `cargaDelCapitan` y `llaveConPenales`.
 
-**Cuando se arregla un gap, su prueba se pone en rojo.** Es la señal para cambiar `it.fails` por `it`, y conservarla como regresión. El número entre corchetes en el nombre de cada prueba es el del gap en este informe.
+La única con `it.fails` es la **pregunta** D-51 × D-103. No es un gap sino una decisión pendiente: el día que se decida, esa prueba se pone en rojo y hay que pasarla a `it`.
 
-Los gaps 6, 7, 8, 12, 13 y 14 se verificaron leyendo el código (las referencias están en cada uno). No tienen prueba porque dependen de la navegación o de la presentación: van a necesitar e2e cuando se arreglen.
+Los gaps medios 12 a 15 no tienen prueba todavía: van a necesitarla cuando se arreglen.

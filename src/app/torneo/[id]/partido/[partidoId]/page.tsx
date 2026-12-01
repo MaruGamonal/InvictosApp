@@ -88,6 +88,11 @@ export default async function PaginaPartido({
         <div className={styles.estado}>
           <Badge campo="partido.estado" valor={partido.estado} />
         </div>
+        {/* Por qué no se jugó: se guardaba y no se mostraba. Ganar por
+            presentación no es lo mismo que ganar 3 a 0 (`05` §5). */}
+        {partido.motivoNoDisputado && (
+          <p className={styles.notaDelMarcador}>{partido.motivoNoDisputado}</p>
+        )}
         {hayResultado ? (
           <Marcador
             nombreLocal={partido.local.nombre}
@@ -116,7 +121,7 @@ export default async function PaginaPartido({
             cómo se definió. Sin esto, un 1 a 1 en una semifinal no
             explica por qué pasó uno y no el otro. */}
         {partido.penalesLocal !== null && partido.penalesVisitante !== null && (
-          <p className={styles.penales}>
+          <p className={styles.notaDelMarcador}>
             {partido.penalesLocal > partido.penalesVisitante
               ? partido.local.nombre
               : partido.visitante.nombre}{' '}
@@ -206,6 +211,8 @@ export default async function PaginaPartido({
           puedeResponder={partido.puedeResponder}
           puedeResolverObjecion={partido.puedeResolverObjecion}
           confirmaSoloEl={partido.confirmaSoloEl}
+          puedeObjetarCargaDelOrganizador={partido.puedeObjetarCargaDelOrganizador}
+          objetableHasta={partido.objetableHasta}
         />
       </main>
     </div>

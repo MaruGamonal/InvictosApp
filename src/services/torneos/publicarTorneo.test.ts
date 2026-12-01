@@ -58,7 +58,11 @@ function mockearDb(opciones: {
         if (texto.includes('nivel_verificacion FROM organizacion')) {
           return { rows: [{ nivel_verificacion: opciones.nivelVerificacion ?? 'unverified' }] };
         }
-        if (texto.includes("estado NOT IN ('draft', 'cancelled')")) {
+        if (
+          texto.includes(
+            "estado IN ('registration_open', 'registration_closed', 'in_progress', 'suspended')",
+          )
+        ) {
           return { rows: [{ count: String(opciones.torneosPublicados ?? 0) }] };
         }
         if (texto.startsWith('UPDATE torneo')) {

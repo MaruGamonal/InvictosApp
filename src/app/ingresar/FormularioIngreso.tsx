@@ -30,7 +30,8 @@ type Estado = { paso: 'formulario' } | { paso: 'enviando' } | { paso: 'error'; m
  */
 export type AccionPendienteDeLaUrl =
   | { tipo: 'seguir'; tipoSeguido: 'tournament' | 'team'; entidadId: string }
-  | { tipo: 'inscribir'; torneoId: string };
+  | { tipo: 'inscribir'; torneoId: string }
+  | { tipo: 'sumarme'; equipoId: string };
 
 interface Props {
   modoInicial: 'ingresar' | 'crear';
@@ -44,7 +45,9 @@ function conAccionPendiente(href: string, accion?: AccionPendienteDeLaUrl | null
   const parametros =
     accion.tipo === 'seguir'
       ? `accion=seguir&tipoSeguido=${accion.tipoSeguido}&entidadId=${accion.entidadId}`
-      : `accion=inscribir&torneoId=${accion.torneoId}`;
+      : accion.tipo === 'sumarme'
+        ? `accion=sumarme&equipoId=${accion.equipoId}`
+        : `accion=inscribir&torneoId=${accion.torneoId}`;
   return `${href}${separador}${parametros}`;
 }
 
@@ -140,6 +143,14 @@ export function FormularioIngreso({ modoInicial, accionPendiente }: Props) {
         // se acaba de registrar no tiene ninguno. Se vuelve al torneo con
         // `?inscribir=1`, que reabre el panel donde había quedado.
         window.location.assign(`/torneo/${accionPendiente.torneoId}?inscribir=1`);
+        return;
+      }
+
+      if (accionPendiente?.tipo === 'sumarme') {
+        // Se vuelve al equipo con `?sumarme=1` y el botón completa el
+        // pedido ahí, a la vista: si la cuenta todavía no está
+        // confirmada, es ahí donde tiene que enterarse.
+        window.location.assign(`/equipo/${accionPendiente.equipoId}?sumarme=1`);
         return;
       }
 

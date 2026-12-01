@@ -3,7 +3,8 @@ import type { Servicio } from '@/lib/servicio';
 import { obtenerPool } from '@/db/cliente';
 import { crearError } from '@/lib/errores';
 import { validarEntrada } from '@/lib/validacion';
-import { verificarPermisoEquipo } from '@/lib/permisos';
+import { usuariosQueGestionanElTorneo, verificarPermisoEquipo } from '@/lib/permisos';
+import { notificar } from '@/services/notificaciones/notificar';
 
 /**
  * UC-24 — Inscribir al equipo en un torneo, del lado del Capitán o
@@ -184,11 +185,30 @@ export const solicitarInscripcion: Servicio<
     }
 
     await cliente.query('COMMIT');
-    return { estado, advertenciaCategoria, advertenciaMultiplesDivisiones };
   } catch (error) {
     await cliente.query('ROLLBACK');
     throw error;
   } finally {
     cliente.release();
   }
+
+  // `04` 4.12: accionable para quien resuelve. Sin esto el organizador
+  // sólo se enteraba si abría el panel — y la inscripción nunca es
+  // directa (D-93): si él no se entera, el capitán espera para siempre.
+  // Sólo en una solicitud nueva: la rama idempotente de arriba ya volvió.
+  await notificar(
+    {
+      tipo: 'registration_received',
+      entidadOrigenTipo: 'torneo',
+      entidadOrigenId: datos.torneoId,
+      destinatarios: {
+        usuarioIds: await usuariosQueGestionanElTorneo(datos.torneoId, {
+          incluirColaboradores: false,
+        }),
+      },
+    },
+    contexto,
+  );
+
+  return { estado, advertenciaCategoria, advertenciaMultiplesDivisiones };
 };

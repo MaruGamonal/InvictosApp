@@ -476,8 +476,9 @@
   justify-content: center;
 }
 
-/* Cómo se definió una llave empatada: debajo del marcador, sin competir con él. */
-.penales {
+/* Una nota debajo del marcador, sin competir con él: cómo se definió una llave
+   empatada, o por qué el partido no se jugó. */
+.notaDelMarcador {
   margin: 0;
   text-align: center;
   font-size: 14px;
