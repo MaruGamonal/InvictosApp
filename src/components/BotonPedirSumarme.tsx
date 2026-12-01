@@ -86,6 +86,11 @@ export function BotonPedirSumarme({ equipoId, deshabilitado = false }: BotonPedi
     return () => {
       cancelado = true;
     };
+    // Corre una vez por equipo: `alTocar` se redefine en cada render sin
+    // cambiar de comportamiento, y `deshabilitado` sólo importa en el
+    // momento de retomar el pedido. Con ellos como dependencias, el
+    // `?sumarme=1` ya consumido no se repetiría, pero la consulta de rol sí.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [equipoId]);
 
   async function alTocar() {
