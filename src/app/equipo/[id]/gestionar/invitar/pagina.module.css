@@ -107,3 +107,25 @@
   opacity: 0.6;
   cursor: default;
 }
+
+/* La persona ya elegida del buscador: se lee, no se edita. */
+.elegido {
+  margin: 0;
+}
+
+/**
+ * "Elegir a otra persona": deshace la elección. Es un enlace y no un
+ * botón de acción porque no manda nada — y con 44px de alto, porque
+ * igual se toca con el pulgar.
+ */
+.enlaceChico {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--color-texto-secundario);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

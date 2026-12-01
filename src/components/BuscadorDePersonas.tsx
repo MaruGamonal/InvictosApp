@@ -1,21 +1,29 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { motivoDelFallo } from './avisos/motivoDelFallo';
 import styles from './BuscadorDePersonas.module.css';
 
-export interface PersonaEncontrada {
-  usuarioId: string;
-  nombreCompleto: string;
-  emailEnmascarado: string;
+export interface PersonaBuscada {
+  id: string;
+  nombre: string;
+  /** Lo que distingue a dos homónimos. Cada buscador decide qué poner. */
+  detalle: string | null;
 }
 
 export interface BuscadorDePersonasProps {
-  organizacionId: string;
-  /** Qué hacer con la persona elegida. */
-  alElegir: (persona: PersonaEncontrada) => void;
   /** Para que el `<label>` de quien lo usa apunte al campo. */
   id: string;
+  /**
+   * Cómo buscar. Lo trae quien lo usa porque lo que cambia entre un
+   * buscador y otro no es la pantalla sino de dónde salen los
+   * resultados y qué se puede mostrar de cada persona — y eso último
+   * es una decisión de privacidad que se toma en el servidor, no acá.
+   */
+  buscar: (texto: string, signal: AbortSignal) => Promise<PersonaBuscada[]>;
+  alElegir: (persona: PersonaBuscada) => void;
+  /** Sin resultados hay que decir qué hacer, no sólo que no hay nadie. */
+  mensajeSinResultados: string;
+  marcaDeAgua?: string;
   deshabilitado?: boolean;
 }
 
@@ -24,26 +32,29 @@ const LARGO_MINIMO = 3;
 const ESPERA_MS = 300;
 
 /**
- * Buscar a quién sumar como administrador, por nombre o por el correo
- * exacto.
+ * Buscar a una persona y elegirla de una lista, en vez de escribir de
+ * memoria un dato exacto que si se erra no da error.
  *
- * El correo llega tapado del servidor y así se muestra: alcanza para
- * reconocer a quien ya conocés y no para escribirle a un desconocido
- * (`buscarPersonasParaAdministrar`). Lo que se elige es la persona, no
- * su dirección — por eso `alElegir` entrega el `usuarioId`.
+ * Lo usan los dos lugares donde se suma gente: administradores de la
+ * organización y plantel del equipo. Comparten la mecánica —esperar a
+ * que deje de teclear, cancelar lo anterior, el mínimo de letras— y no
+ * comparten qué se muestra de cada persona, que depende de quién puede
+ * ver qué y lo resuelve cada servicio.
  *
  * **Cancela el pedido anterior al seguir tecleando.** Sin eso, dos
  * respuestas en camino pueden llegar en el orden equivocado y la lista
  * terminar mostrando los resultados de lo que se escribió antes.
  */
 export function BuscadorDePersonas({
-  organizacionId,
-  alElegir,
   id,
+  buscar,
+  alElegir,
+  mensajeSinResultados,
+  marcaDeAgua,
   deshabilitado,
 }: BuscadorDePersonasProps) {
   const [texto, setTexto] = useState('');
-  const [personas, setPersonas] = useState<PersonaEncontrada[] | null>(null);
+  const [personas, setPersonas] = useState<PersonaBuscada[] | null>(null);
   const [buscando, setBuscando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const enCurso = useRef<AbortController | null>(null);
@@ -65,36 +76,22 @@ export function BuscadorDePersonas({
       setBuscando(true);
       setError(null);
       try {
-        const respuesta = await fetch(
-          `/api/organizaciones/buscar-personas?organizacionId=${encodeURIComponent(
-            organizacionId,
-          )}&texto=${encodeURIComponent(consulta)}`,
-          { signal: control.signal },
-        );
-        const cuerpo = await respuesta.json().catch(() => null);
-        if (!respuesta.ok) {
-          setPersonas(null);
-          setError(motivoDelFallo(cuerpo, 'No pudimos buscar. Probá de nuevo.'));
-          return;
-        }
-        // La envoltura de la API es `{ ok, data }` (`10`, 2.4). Leer mal
-        // esta clave no da error: deja la lista vacía y la pantalla
-        // dice que no hay nadie, que es la respuesta equivocada más
-        // creíble que puede dar un buscador.
-        setPersonas(cuerpo?.data?.personas ?? []);
+        const encontradas = await buscar(consulta, control.signal);
+        if (control.signal.aborted) return;
+        setPersonas(encontradas);
       } catch (fallo) {
         // Abortado al seguir tecleando: no es un error, es la búsqueda
         // anterior que ya no interesa.
-        if (fallo instanceof DOMException && fallo.name === 'AbortError') return;
+        if (control.signal.aborted) return;
         setPersonas(null);
-        setError('No pudimos buscar. Probá de nuevo.');
+        setError(fallo instanceof Error ? fallo.message : 'No pudimos buscar. Probá de nuevo.');
       } finally {
         if (!control.signal.aborted) setBuscando(false);
       }
     }, ESPERA_MS);
 
     return () => clearTimeout(temporizador);
-  }, [texto, organizacionId]);
+  }, [texto, buscar]);
 
   useEffect(() => () => enCurso.current?.abort(), []);
 
@@ -104,7 +101,7 @@ export function BuscadorDePersonas({
         id={id}
         type="search"
         autoComplete="off"
-        placeholder="Nombre, apellido o correo"
+        placeholder={marcaDeAgua ?? 'Nombre o apellido'}
         value={texto}
         disabled={deshabilitado}
         onChange={(evento) => setTexto(evento.target.value)}
@@ -114,23 +111,21 @@ export function BuscadorDePersonas({
       {error && <p className={styles.estado}>{error}</p>}
 
       {personas?.length === 0 && !buscando && (
-        <p className={styles.estado}>
-          Nadie con ese nombre tiene cuenta todavía — invitala por correo, acá abajo.
-        </p>
+        <p className={styles.estado}>{mensajeSinResultados}</p>
       )}
 
       {personas && personas.length > 0 && (
         <ul className={styles.resultados}>
           {personas.map((persona) => (
-            <li key={persona.usuarioId}>
+            <li key={persona.id}>
               <button
                 type="button"
                 className={styles.opcion}
                 onClick={() => alElegir(persona)}
                 disabled={deshabilitado}
               >
-                <span className={styles.nombre}>{persona.nombreCompleto}</span>
-                <span className={styles.correo}>{persona.emailEnmascarado}</span>
+                <span className={styles.nombre}>{persona.nombre}</span>
+                {persona.detalle && <span className={styles.detalle}>{persona.detalle}</span>}
               </button>
             </li>
           ))}

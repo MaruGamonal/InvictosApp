@@ -29,7 +29,9 @@ describe('FormularioInvitarIntegrante', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const { getByText, getByLabelText } = render(<FormularioInvitarIntegrante equipoId="eq-1" />);
-    fireEvent.change(getByLabelText('Nombre o correo'), { target: { value: 'Leo Ferrari' } });
+    fireEvent.change(getByLabelText('¿No está? Cargala por nombre'), {
+      target: { value: 'Leo Ferrari' },
+    });
     fireEvent.click(getByText('DT'));
     fireEvent.click(getByText('Enviar invitación'));
 
@@ -57,7 +59,7 @@ describe('FormularioInvitarIntegrante', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const { getByText, getByLabelText } = render(<FormularioInvitarIntegrante equipoId="eq-1" />);
-    fireEvent.change(getByLabelText('Nombre o correo'), { target: { value: 'Ana' } });
+    fireEvent.change(getByLabelText('¿No está? Cargala por nombre'), { target: { value: 'Ana' } });
     fireEvent.click(getByText('Jugador'));
     fireEvent.click(getByText('Enviar invitación'));
 
@@ -79,7 +81,7 @@ describe('FormularioInvitarIntegrante', () => {
         <FormularioInvitarIntegrante equipoId="eq-1" />
       </ProveedorAvisos>,
     );
-    fireEvent.change(getByLabelText('Nombre o correo'), { target: { value: 'Ana' } });
+    fireEvent.change(getByLabelText('¿No está? Cargala por nombre'), { target: { value: 'Ana' } });
     fireEvent.click(getByText('Jugador'));
     fireEvent.click(getByText('Enviar invitación'));
 
