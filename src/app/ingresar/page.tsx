@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { construirContexto } from '@/lib/contexto';
 import { conNombreProducto } from '@/lib/nombreProducto';
 import { FormularioIngreso, type AccionPendienteDeLaUrl } from './FormularioIngreso';
+import { destinoInternoSeguro } from '@/lib/volverTrasIngresar';
 import styles from './pagina.module.css';
 
 export const metadata: Metadata = {
@@ -50,9 +51,13 @@ export default async function PaginaIngresar({
     entidadId?: string;
     torneoId?: string;
     equipoId?: string;
+    volverA?: string;
   }>;
 }) {
-  const { modo, accion, tipoSeguido, entidadId, torneoId, equipoId } = await searchParams;
+  const { modo, accion, tipoSeguido, entidadId, torneoId, equipoId, volverA } = await searchParams;
+  // La pantalla con sesión de la que se vino (`lib/volverTrasIngresar`).
+  // Sólo rutas internas: el parámetro lo puede armar cualquiera.
+  const destino = destinoInternoSeguro(volverA);
   const esTipoSeguidoValido = tipoSeguido === 'tournament' || tipoSeguido === 'team';
   // Los ids terminan armando la ruta de vuelta: sólo se aceptan UUID, para
   // que el parámetro no sirva para mandar a la persona a otro lado.
@@ -69,7 +74,7 @@ export default async function PaginaIngresar({
 
   const contexto = await construirContexto();
   if (contexto.usuarioId && !accionPendiente) {
-    redirect('/inicio');
+    redirect(destino ?? '/inicio');
   }
 
   return (
@@ -77,6 +82,7 @@ export default async function PaginaIngresar({
       <FormularioIngreso
         modoInicial={modo === 'crear' ? 'crear' : 'ingresar'}
         accionPendiente={accionPendiente}
+        volverA={destino}
       />
     </main>
   );

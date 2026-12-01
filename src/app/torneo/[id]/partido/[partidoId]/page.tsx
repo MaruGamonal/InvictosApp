@@ -171,6 +171,22 @@ export default async function PaginaPartido({
               <dd>{partido.cargadoPor}</dd>
             </div>
           )}
+          {/* `05` §5: una corrección no se esconde. Lo vigente es el
+              marcador de arriba; acá, lo que hubo antes, quién y cuándo. */}
+          {partido.correcciones.map((correccion) => (
+            <div key={correccion.fecha} className={styles.dato}>
+              <dt>Se corrigió</dt>
+              <dd>
+                Era {correccion.golesLocalAnterior} a {correccion.golesVisitanteAnterior}
+                {correccion.penalesLocalAnterior !== null &&
+                correccion.penalesVisitanteAnterior !== null
+                  ? ` (${correccion.penalesLocalAnterior} a ${correccion.penalesVisitanteAnterior} por penales)`
+                  : ''}
+                {correccion.corregidoPor ? ` · lo cambió ${correccion.corregidoPor}` : ''} ·{' '}
+                {FORMATO_FECHA.format(new Date(correccion.fecha))}
+              </dd>
+            </div>
+          ))}
         </dl>
 
         {partido.objecionAbierta && (

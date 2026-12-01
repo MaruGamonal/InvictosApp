@@ -149,6 +149,8 @@ interface FilaPartido {
   solo_organizador_carga_resultados: boolean;
   goles_local: number | null;
   goles_visitante: number | null;
+  penales_local: number | null;
+  penales_visitante: number | null;
   version: number;
   torneo_estado: string;
   tipo_fase: 'league' | 'knockout';
@@ -207,7 +209,8 @@ export const cargarResultado: Servicio<CargarResultadoInput, CargarResultadoResu
 
   const { rows } = await pool.query<FilaPartido>(
     `SELECT p.torneo_id, p.grupo_id, p.equipo_local_id, p.equipo_visitante_id, p.estado,
-            p.goles_local, p.goles_visitante, p.version, p.estado_resultado,
+            p.goles_local, p.goles_visitante, p.penales_local, p.penales_visitante,
+            p.version, p.estado_resultado,
             t.estado AS torneo_estado, t.puntos_victoria, t.puntos_empate, t.puntos_derrota,
             t.solo_organizador_carga_resultados, f.tipo_fase
      FROM partido p
@@ -483,6 +486,42 @@ export const cargarResultado: Servicio<CargarResultadoInput, CargarResultadoResu
       });
     }
     nuevaVersion = actualizadas[0]!.version;
+
+    // `05` §5: una corrección es visible y trazable. Si el partido ya
+    // tenía resultado y cambia el marcador (o los penales), queda el
+    // antes y el después, quién y cuándo. Volver a guardar el mismo
+    // marcador —por ejemplo, para sumar goleadores— no es una corrección.
+    const eraUnResultado =
+      partido.estado === 'played' &&
+      partido.goles_local !== null &&
+      partido.goles_visitante !== null;
+    const cambioElMarcador =
+      partido.goles_local !== datos.golesLocal ||
+      partido.goles_visitante !== datos.golesVisitante ||
+      partido.penales_local !== penalesLocal ||
+      partido.penales_visitante !== penalesVisitante;
+    if (eraUnResultado && cambioElMarcador) {
+      await cliente.query(
+        `INSERT INTO correccion_resultado
+           (partido_id, goles_local_anterior, goles_visitante_anterior,
+            penales_local_anterior, penales_visitante_anterior,
+            goles_local_nuevo, goles_visitante_nuevo, penales_local_nuevo, penales_visitante_nuevo,
+            corregido_por_usuario_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [
+          datos.partidoId,
+          partido.goles_local,
+          partido.goles_visitante,
+          partido.penales_local,
+          partido.penales_visitante,
+          datos.golesLocal,
+          datos.golesVisitante,
+          penalesLocal,
+          penalesVisitante,
+          contexto.usuarioId,
+        ],
+      );
+    }
 
     // La otra salida de una objeción (T29): si el organizador corrige
     // un resultado objetado, esa corrección **es** la resolución. Se

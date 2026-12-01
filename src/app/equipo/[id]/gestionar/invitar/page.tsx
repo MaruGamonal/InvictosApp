@@ -7,6 +7,7 @@ import { conNombreProducto } from '@/lib/nombreProducto';
 import { FormularioInvitarIntegrante } from './FormularioInvitarIntegrante';
 import styles from './pagina.module.css';
 import { CabeceraDeTarea } from '@/components/CabeceraDeTarea';
+import { rutaDeIngreso } from '@/lib/volverTrasIngresar';
 
 export const metadata: Metadata = { title: conNombreProducto('Invitar integrante') };
 
@@ -18,7 +19,7 @@ export default async function PaginaInvitarIntegrante({
 }) {
   const { id } = await params;
   const contexto = await construirContexto();
-  if (!contexto.usuarioId) redirect('/ingresar');
+  if (!contexto.usuarioId) redirect(rutaDeIngreso(`/equipo/${id}/gestionar/invitar`));
 
   const perfil = await obtenerMiPerfil(undefined, contexto);
   const roles = await obtenerRolesEnEquipo(perfil.id, id);

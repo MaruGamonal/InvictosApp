@@ -1,6 +1,6 @@
 # Validación funcional — toda la aplicación — 30/11/2026
 
-> **Estado al 01/12/2026:** los 2 bloqueantes (gaps 1 y 2) y los 9 altos (gaps 3 a 11) están **resueltos**, cada uno con sus pruebas; el detalle está en cada gap. Siguen abiertos los medios 12 a 15, el bajo 16 y las preguntas. Ver "Flujos después de los arreglos".
+> **Estado al 01/12/2026:** los 2 bloqueantes, los 9 altos y los 4 medios (gaps 1 a 15) están **resueltos**, cada uno con sus pruebas; el detalle está en cada gap. Siguen abiertos el bajo 16 y las preguntas. Ver "Flujos después de los arreglos".
 
 **Veredicto:** **no listo**. Hay 2 bloqueantes y 9 altos. Los bloqueantes son: un capitán puede pisar un resultado ya confirmado, y en eliminación directa un empate deja el torneo sin poder seguir. La red automática está entera en verde, pero no cubre ninguno de estos casos.
 
@@ -135,17 +135,25 @@
 
 ### Medios
 
-12. **17 pantallas con sesión mandan a `/ingresar` sin volver.** Tipo: retorno perdido · F-02.
+12. ✅ **RESUELTO (01/12)** — **17 pantallas con sesión mandan a `/ingresar` sin volver.** Tipo: retorno perdido · F-02.
+    - **Arreglo aplicado:** las 16 pantallas con sesión (todas menos `/inicio`, que ya es el destino por defecto) mandan a `/ingresar?volverA=<su ruta>`. Al ingresar, la persona vuelve ahí. Los dos layouts de gestión no conocen la subruta, así que vuelven a la raíz de su sección. `volverA` se valida en `lib/volverTrasIngresar.ts`: sólo rutas internas, sin `//`, `/\`, esquemas, caracteres de control ni `/ingresar`. Crear cuenta sigue yendo a confirmar el correo.
+    - **Pruebas:** `volverTrasIngresar.test.ts` (14 casos), `FormularioIngreso.test.tsx` (2) y `pantallasSinCobertura.spec.ts` › "volver tras ingresar" (2, e2e).
     - **Qué pasa:** `redirect('/ingresar')` en `src/app/**/page.tsx` y en los layouts de gestión. El caso más caro es `/equipo/[id]/invitacion`: el enlace de la notificación `team_invitation`, con la sesión vencida, termina en `/inicio`, que no muestra invitaciones pendientes.
     - **Qué debería pasar:** UC-01 alt. 2 pide resolver la invitación *"en el mismo movimiento"*. Checklist §7.
     - **Arreglo propuesto:** un `?volverA=` validado (sólo rutas internas) en `/ingresar`.
-13. **Corregir un resultado no deja rastro del marcador anterior.** Tipo: parcial · UC-31.
+13. ✅ **RESUELTO (01/12)** — **Corregir un resultado no deja rastro del marcador anterior.** Tipo: parcial · UC-31.
+    - **Arreglo aplicado:** tabla nueva `correccion_resultado` (migración `rastro-de-correcciones-de-resultado`). `cargarResultado` guarda, en la misma transacción, el marcador y los penales anteriores y nuevos, quién y cuándo, cada vez que cambia un resultado ya cargado. Volver a guardar el mismo marcador no cuenta. El detalle del partido muestra cada corrección ("Se corrigió: era 2 a 1 · lo cambió X · fecha"), también sin sesión. La ventana de 72 h sigue reiniciándose con la corrección: ver Preguntas.
+    - **Pruebas:** `correccionDeResultado.integration.test.ts` (3 casos).
     - **Qué pasa:** la corrección sobreescribe `cargado_por_usuario_id` y `fecha_carga_resultado` (`cargarResultado.ts:390`). Se sabe quién hizo la última carga, no qué había antes. Además, la ventana de 72 h vuelve a empezar.
     - **Qué debería pasar:** `05` §5: *"La corrección es visible y trazable"*. T15 se cumple en lo mínimo (quién y cuándo).
-14. **Relámpago: al finalizar, los resultados `loaded` no se confirman "ahí".** Tipo: parcial · T29 criterio 6.
+14. ✅ **RESUELTO (01/12)** — **Relámpago: al finalizar, los resultados `loaded` no se confirman "ahí".** Tipo: parcial · T29 criterio 6.
+    - **Arreglo aplicado:** `avanzarEstado` a `finished` confirma, en un relámpago, los `loaded` sin objeción abierta, por el mismo camino que la tarea horaria (`confirmarResultado` con el contexto de sistema). Si alguno falla, no frena la finalización: lo retoma la tarea.
+    - **Pruebas:** `cierreDelRelampago.integration.test.ts` (relámpago sí, liga larga no).
     - **Qué pasa:** quedan esperando la tarea horaria (`confirmarResultadosVencidos.ts:86`), hasta una hora después de entregar la copa.
     - **Arreglo propuesto:** confirmarlos en `avanzarEstado` cuando el destino es `finished` y la ventana del torneo es de 3 días o menos.
-15. **Sin prueba e2e:** 25 pantallas (ver `trazabilidad.md`). Entre ellas, `/torneo/[id]/equipo/[equipoId]/baja`, `/torneo/[id]/estadisticas` y `/equipo/[id]/invitacion`, las tres en flujos críticos.
+15. ✅ **RESUELTO (01/12)** — **Sin prueba e2e:** 25 pantallas (ver `trazabilidad.md`). Entre ellas, `/torneo/[id]/equipo/[equipoId]/baja`, `/torneo/[id]/estadisticas` y `/equipo/[id]/invitacion`, las tres en flujos críticos.
+    - **Arreglo aplicado:** `pantallasSinCobertura.spec.ts` abre las 12 pantallas que quedaban sin e2e. Son 9 públicas y 4 con sesión (la invitación pendiente, la baja, y los dos pasos del armado de un torneo ya publicado). El escenario sembrado suma un usuario con una invitación pendiente (`usuarios.invitadoId`). La trazabilidad del skill ahora reconoce las rutas que un spec arma por partes: antes figuraban 25 pantallas sin e2e, y 13 eran falsos positivos de las secciones de Configuración.
+    - **Pruebas:** 15 pruebas e2e nuevas. La suite completa tiene 104.
 
 ### Bajos
 
@@ -154,6 +162,8 @@
 18. ✅ **RESUELTO (01/12, con el gap 6)** — **El texto `motivo_no_disputado` guarda el código crudo** (`"(motivo: withdrew)"`). Hoy no se muestra en ningún lado (ver el gap 6), pero el día que se muestre va a llevar vocabulario de sistema.
 
 ### Preguntas (documentación ambigua o contradictoria)
+
+- **¿Corregir un resultado reinicia la ventana de 72 horas?** Hoy sí: la corrección reescribe `fecha_carga_resultado`. Si lo corrigió el organizador, es una carga nueva y D-95 aplicaría de nuevo; si la corrección resolvió una objeción, la decisión ya es final (gap 3). Falta decirlo en `06`.
 
 - **¿Cómo se define un empate en una llave?** La documentación no lo dice. **Decisión tomada para destrabar el gap 2, pendiente de confirmar y de registrar en `06`:** penales cargados aparte del marcador, obligatorios sólo en una llave empatada. No cubre definiciones que no sean por penales (sorteo, alargue cargado aparte): si hacen falta, se agrega un "ganador por decisión" sobre la misma columna.
 - **D-51 × D-103: la división B del mismo evento, ¿cuenta como "otro torneo publicado"?** Hoy una organización sin verificar **no puede publicar la B** si ya publicó la A.
@@ -189,15 +199,15 @@
 
 | Flujo                         | Antes | Ahora | Lo que queda                                                    |
 | ----------------------------- | ----- | ----- | --------------------------------------------------------------- |
-| F-02 Acceso                   | ⚠️    | ⚠️    | 12: las pantallas con sesión no vuelven tras ingresar           |
+| F-02 Acceso                   | ⚠️    | ✅    | —                                                               |
 | F-04 Borrador → publicado     | ❌    | ⚠️    | ❓ D-51 × D-103 (la división B de un evento sin verificar)      |
-| F-06 Armar el equipo          | ⚠️    | ⚠️    | 12: el enlace de una invitación con la sesión vencida           |
+| F-06 Armar el equipo          | ⚠️    | ✅    | —                                                               |
 | F-07 Descubrir → inscripto    | ❌    | ✅    | —                                                               |
 | F-08 Resolver inscripciones   | ⚠️    | ✅    | —                                                               |
 | F-09 Lista de buena fe        | ⚠️    | ✅    | —                                                               |
 | F-10 Fixture                  | ❌    | ✅    | —                                                               |
-| F-11 Carga de resultados      | ❌    | ⚠️    | 13: corregir no deja rastro del marcador anterior               |
-| F-12 Confirmar / objetar      | ❌    | ⚠️    | 14: en un relámpago, lo `loaded` espera a la tarea horaria      |
+| F-11 Carga de resultados      | ❌    | ✅    | ❓ ¿la corrección reinicia la ventana de 72 h?                  |
+| F-12 Confirmar / objetar      | ❌    | ✅    | —                                                               |
 | F-13 Ciclo de vida            | ⚠️    | ⚠️    | 16: finalizar con objeciones abiertas no lo advierte; ❓ tipo de aviso |
 | F-14 Baja del torneo          | ❌    | ✅    | ❓ ¿notificar a los rivales?                                    |
 | F-17 Seguir y notificaciones  | ⚠️    | ✅    | —                                                               |
@@ -233,4 +243,4 @@ Lo que se contrastó contra criterios de `11` y reglas de `06`. No es un conteo 
 
 La única con `it.fails` es la **pregunta** D-51 × D-103. No es un gap sino una decisión pendiente: el día que se decida, esa prueba se pone en rojo y hay que pasarla a `it`.
 
-Los gaps medios 12 a 15 no tienen prueba todavía: van a necesitarla cuando se arreglen.
+Los gaps medios 12 a 15 tienen sus pruebas en `correccionDeResultado`, `cierreDelRelampago`, `volverTrasIngresar.test.ts` y `pantallasSinCobertura.spec.ts` (e2e).

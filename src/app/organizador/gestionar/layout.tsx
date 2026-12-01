@@ -13,6 +13,7 @@ import { EtiquetaOrganizacion } from './EtiquetaOrganizacion';
 import { NavInferiorOrganizador } from './NavInferiorOrganizador';
 import { CabeceraSoloEnSecciones } from './CabeceraSoloEnSecciones';
 import styles from './layout.module.css';
+import { rutaDeIngreso } from '@/lib/volverTrasIngresar';
 
 /**
  * Cabecera y bottom nav compartidos por el panel de Organizador
@@ -45,7 +46,7 @@ import styles from './layout.module.css';
  */
 export default async function LayoutOrganizadorGestionar({ children }: { children: ReactNode }) {
   const contexto = await obtenerContextoCacheado();
-  if (!contexto.usuarioId) redirect('/ingresar');
+  if (!contexto.usuarioId) redirect(rutaDeIngreso('/organizador/gestionar'));
 
   const [organizacion, nombreUsuario, organizaciones] = await Promise.all([
     obtenerOrganizacionActivaCacheada(),

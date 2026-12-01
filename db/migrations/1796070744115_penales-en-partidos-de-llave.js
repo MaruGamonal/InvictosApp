@@ -17,7 +17,7 @@
  * tampoco define nada.
  */
 
-exports.up = (pgm) => {
+export const up = (pgm) => {
   pgm.sql(`
     ALTER TABLE partido
       ADD COLUMN penales_local integer CHECK (penales_local >= 0),
@@ -30,7 +30,7 @@ exports.up = (pgm) => {
   `);
 };
 
-exports.down = (pgm) => {
+export const down = (pgm) => {
   pgm.sql(`
     ALTER TABLE partido
       DROP CONSTRAINT partido_penales_completos_y_distintos,

@@ -15,13 +15,14 @@ import { obtenerHistorialDelJugador } from '@/services/identidad/obtenerHistoria
 import { NumerosDelJugador } from '@/components/historial/NumerosDelJugador';
 import { TorneosJugados } from '@/components/historial/TorneosJugados';
 import styles from './pagina.module.css';
+import { rutaDeIngreso } from '@/lib/volverTrasIngresar';
 
 export const metadata: Metadata = { title: conNombreProducto('Mi perfil') };
 
 /** UC-02 — Mi perfil. La edición vive en `/perfil/editar`. */
 export default async function PaginaPerfil() {
   const contexto = await construirContexto();
-  if (!contexto.usuarioId) redirect('/ingresar');
+  if (!contexto.usuarioId) redirect(rutaDeIngreso('/perfil'));
 
   const [perfil, supabase] = await Promise.all([
     obtenerMiPerfil(undefined, contexto),

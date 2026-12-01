@@ -36,11 +36,24 @@ export type AccionPendienteDeLaUrl =
 interface Props {
   modoInicial: 'ingresar' | 'crear';
   accionPendiente?: AccionPendienteDeLaUrl | null;
+  /**
+   * La pantalla con sesión de la que se vino, ya validada como ruta
+   * interna (`lib/volverTrasIngresar`). Al ingresar se vuelve ahí en vez
+   * de a `/inicio`.
+   */
+  volverA?: string | null;
 }
 
 /** Mantiene la acción pendiente al alternar entre «Ingresar» y «Crear cuenta». */
-function conAccionPendiente(href: string, accion?: AccionPendienteDeLaUrl | null): string {
-  if (!accion) return href;
+function conAccionPendiente(
+  href: string,
+  accion?: AccionPendienteDeLaUrl | null,
+  volverA?: string | null,
+): string {
+  if (!accion) {
+    if (!volverA) return href;
+    return `${href}${href.includes('?') ? '&' : '?'}volverA=${encodeURIComponent(volverA)}`;
+  }
   const separador = href.includes('?') ? '&' : '?';
   const parametros =
     accion.tipo === 'seguir'
@@ -51,7 +64,7 @@ function conAccionPendiente(href: string, accion?: AccionPendienteDeLaUrl | null
   return `${href}${separador}${parametros}`;
 }
 
-export function FormularioIngreso({ modoInicial, accionPendiente }: Props) {
+export function FormularioIngreso({ modoInicial, accionPendiente, volverA = null }: Props) {
   const [estado, setEstado] = useState<Estado>({ paso: 'formulario' });
   const esCrear = modoInicial === 'crear';
   const [identificadorAcceso, setIdentificadorAcceso] = useState('');
@@ -154,7 +167,9 @@ export function FormularioIngreso({ modoInicial, accionPendiente }: Props) {
         return;
       }
 
-      window.location.assign(esCrear ? '/cuenta-creada' : '/inicio');
+      // Crear cuenta sigue yendo a confirmar el correo: sin eso no hay
+      // mucho que hacer en la pantalla de la que se vino.
+      window.location.assign(esCrear ? '/cuenta-creada' : (volverA ?? '/inicio'));
     } catch {
       setEstado({
         paso: 'error',
@@ -255,12 +270,12 @@ export function FormularioIngreso({ modoInicial, accionPendiente }: Props) {
         {esCrear ? (
           <>
             ¿Ya tenés cuenta?{' '}
-            <Link href={conAccionPendiente('/ingresar', accionPendiente)}>Ingresá</Link>
+            <Link href={conAccionPendiente('/ingresar', accionPendiente, volverA)}>Ingresá</Link>
           </>
         ) : (
           <>
             ¿No tenés cuenta?{' '}
-            <Link href={conAccionPendiente('/ingresar?modo=crear', accionPendiente)}>
+            <Link href={conAccionPendiente('/ingresar?modo=crear', accionPendiente, volverA)}>
               Creala en un momento
             </Link>
           </>

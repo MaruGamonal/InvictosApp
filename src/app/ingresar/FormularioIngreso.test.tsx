@@ -88,6 +88,30 @@ describe('FormularioIngreso', () => {
     expect(fetchMock.mock.calls[0]![0]).toBe('/api/ingresar');
   });
 
+  /** Gap 12: la pantalla con sesión de la que se vino — por ejemplo, el enlace de una invitación. */
+  it('con volverA, al ingresar vuelve a esa pantalla y no a /inicio', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(window.location, 'assign').mockImplementation(assign);
+
+    const { getByLabelText, getByRole } = render(
+      <FormularioIngreso modoInicial="ingresar" volverA="/equipo/e-1/invitacion" />,
+    );
+    fireEvent.change(getByLabelText('Correo'), { target: { value: 'vos@example.com' } });
+    fireEvent.change(getByLabelText('Contraseña'), { target: { value: 'contraseñaSegura123' } });
+    fireEvent.click(getByRole('button', { name: 'Ingresar' }));
+
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('/equipo/e-1/invitacion'));
+  });
+
+  it('pasar a "Crear cuenta" conserva a dónde volver', () => {
+    const { getByRole } = render(
+      <FormularioIngreso modoInicial="ingresar" volverA="/equipo/e-1/invitacion" />,
+    );
+    const enlace = getByRole('link', { name: /Creala/ });
+    expect(enlace.getAttribute('href')).toContain('volverA=%2Fequipo%2Fe-1%2Finvitacion');
+  });
+
   /** `seguir` sí se ejecuta sola: no hay nada más que preguntar. */
   it('con un seguimiento pendiente lo ejecuta y vuelve a la entidad', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });

@@ -293,9 +293,21 @@ for (const pant of pantallas) {
             .map((s) => (s.startsWith('[') ? '[^/\'"`]+' : s.replace(/[-]/g, '\\-')))
             .join('\\/') + '(?![a-z\\-])',
         );
+  // Además de la ruta escrita entera, cuenta como abierta si el spec arma
+  // la ruta por partes (`${base}/${seccion}` sobre una lista de
+  // secciones): todos sus segmentos fijos aparecen como texto en el
+  // mismo archivo. Es más permisivo, pero sin esto cada sección que se
+  // recorre con un `for` figuraba como "sin e2e".
+  const segmentoComoTexto = (seg) => new RegExp(`['"\`/]${seg.replace(/[-]/g, '\\-')}['"\`/]`);
+  const armadaPorPartes = (texto) =>
+    fijos.length > 0 &&
+    fijos.every((seg) => segmentoComoTexto(seg).test(texto)) &&
+    texto.includes('goto(');
   pant.e2e =
     fijos.length || pant.ruta === '/'
-      ? textoE2e.filter((t) => patron.test(t.texto)).map((t) => t.archivo)
+      ? textoE2e
+          .filter((t) => patron.test(t.texto) || armadaPorPartes(t.texto))
+          .map((t) => t.archivo)
       : [];
 }
 

@@ -78,6 +78,17 @@ export interface JugadorHabilitado {
   numeroCamiseta: number | null;
 }
 
+/** Una corrección del marcador: lo que había antes, quién lo cambió y cuándo. */
+export interface CorreccionDeResultado {
+  golesLocalAnterior: number;
+  golesVisitanteAnterior: number;
+  penalesLocalAnterior: number | null;
+  penalesVisitanteAnterior: number | null;
+  /** `null` si la cambió el sistema o la cuenta ya no tiene perfil. */
+  corregidoPor: string | null;
+  fecha: string;
+}
+
 export interface PartidoDetallado {
   id: string;
   torneoId: string;
@@ -119,6 +130,13 @@ export interface PartidoDetallado {
   /** Cuándo queda firme solo, si nadie responde. `null` si no aplica. */
   confirmaSoloEl: string | null;
   objecionAbierta: ObjecionAbierta | null;
+  /**
+   * Las correcciones del marcador, de la más vieja a la más nueva
+   * (`05` §5: "la corrección es visible y trazable — quién y cuándo").
+   * El marcador vigente es `golesLocal`/`golesVisitante`; esto es lo que
+   * hubo antes.
+   */
+  correcciones: CorreccionDeResultado[];
   /** El equipo que no cargó: el único que puede confirmar u objetar. */
   equipoQueRespondeId: string | null;
   /** Quien mira es capitán o delegado de ese equipo, y todavía se puede responder. */
@@ -301,6 +319,24 @@ export const obtenerPartido: Servicio<ObtenerPartidoInput, PartidoDetallado> = a
     ESTADOS_QUE_ESPERAN_RESULTADO.has(fila.estado) &&
     (await puedeCargarPorAlgunEquipo(contexto, fila.equipo_local_id, fila.equipo_visitante_id));
 
+  const { rows: correccionesRows } = await pool.query<{
+    goles_local_anterior: number;
+    goles_visitante_anterior: number;
+    penales_local_anterior: number | null;
+    penales_visitante_anterior: number | null;
+    corregido_por_nombre: string | null;
+    fecha_correccion: Date;
+  }>(
+    `SELECT c.goles_local_anterior, c.goles_visitante_anterior,
+            c.penales_local_anterior, c.penales_visitante_anterior,
+            pd.nombre_visible AS corregido_por_nombre, c.fecha_correccion
+     FROM correccion_resultado c
+     LEFT JOIN perfil_deportivo pd ON pd.usuario_id = c.corregido_por_usuario_id
+     WHERE c.partido_id = $1
+     ORDER BY c.fecha_correccion ASC`,
+    [fila.id],
+  );
+
   const { rows: alineados } = await pool.query<{
     perfil_id: string;
     nombre_visible: string;
@@ -405,6 +441,14 @@ export const obtenerPartido: Servicio<ObtenerPartidoInput, PartidoDetallado> = a
     cargadoPor: fila.cargado_por_nombre,
     fechaCargaResultado: fila.fecha_carga_resultado?.toISOString() ?? null,
     confirmaSoloEl,
+    correcciones: correccionesRows.map((c) => ({
+      golesLocalAnterior: c.goles_local_anterior,
+      golesVisitanteAnterior: c.goles_visitante_anterior,
+      penalesLocalAnterior: c.penales_local_anterior,
+      penalesVisitanteAnterior: c.penales_visitante_anterior,
+      corregidoPor: c.corregido_por_nombre,
+      fecha: c.fecha_correccion.toISOString(),
+    })),
     objecionAbierta: objecion
       ? {
           motivo: objecion.motivo,
