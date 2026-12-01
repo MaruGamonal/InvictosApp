@@ -230,6 +230,11 @@
 }
 
 .listaIntegrantes {
+  /* Sin esto, la sangría que el navegador le pone a toda lista corría el
+     plantel 40px a la derecha (reportado con captura). */
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
