@@ -30,6 +30,7 @@ const EXCEPCIONES = new Set<string>([
   'equipos/_vinculo.ts', // T19 — helper interno que crea/reactiva el vínculo equipo+perfil+rol; es el plantel en sí
   'equipos/crearEquipo.ts', // T19 — crea el vínculo de capitán al crear el equipo
   'equipos/invitarIntegrante.ts', // T19 — gestiona el plantel: crea/reactiva vínculos invited o active
+  'equipos/buscarPerfilesParaInvitar.ts', // Buscador de a quién sumar al plantel — lista los equipos de cada perfil (participación pública, igual que obtenerPerfilPublico) y excluye a quien ya está en éste; el permiso lo decide verificarPermisoEquipo
   'equipos/responderInvitacion.ts', // T19 — resuelve el vínculo invited propio (aceptar/rechazar)
   'equipos/obtenerMiInvitacionPendiente.ts', // Pantalla de "Responder invitación" — lee la invitación invited propia para mostrarla antes de resolverla; no decide un permiso
   'equipos/cancelarInvitacion.ts', // T19 — cancela el vínculo invited que el equipo propuso
@@ -41,6 +42,7 @@ const EXCEPCIONES = new Set<string>([
   'organizadores/invitarMiembro.ts', // T8 — crea el vínculo de administrador
   'organizadores/quitarMiembro.ts', // T8 — borra el vínculo de administrador
   'organizadores/listarMiembros.ts', // T8 — lista el equipo de trabajo; es el propio dato que gestiona, no una decisión de permiso
+  'organizadores/buscarPersonasParaAdministrar.ts', // Buscador de a quién invitar — excluye a quien ya es miembro para no ofrecerlo; el permiso lo decide verificarPermisoOrganizacion, acá el vínculo es un filtro de la lista
   'organizadores/asignarColaborador.ts', // T8 — crea/reactiva el vínculo de colaborador de un torneo
   'organizadores/quitarColaborador.ts', // T8 — da de baja lógica el vínculo de colaborador
   'organizadores/listarColaboradoresTorneo.ts', // Pantalla de gestión del torneo — lista los colaboradores de este torneo puntual; es el propio dato que gestiona, no una decisión de permiso

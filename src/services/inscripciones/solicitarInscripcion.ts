@@ -103,12 +103,20 @@ export const solicitarInscripcion: Servicio<
     throw crearError('REGLAMENTO_NO_ACEPTADO');
   }
 
-  const { rows: equipoRows } = await pool.query<{ categoria_genero: string }>(
-    'SELECT categoria_genero FROM equipo WHERE id = $1',
+  const { rows: equipoRows } = await pool.query<{ categoria_genero: string; estado: string }>(
+    'SELECT categoria_genero, estado FROM equipo WHERE id = $1',
     [datos.equipoId],
   );
   const equipo = equipoRows[0];
   if (!equipo) throw crearError('NO_ENCONTRADO');
+  // Archivar no borra los vínculos del plantel, así que quien era
+  // capitán sigue pasando el permiso y podía anotar a un equipo dado de
+  // baja. Mismo rechazo que `solicitarIngreso`.
+  if (equipo.estado === 'archived') {
+    throw crearError('DATOS_INVALIDOS', [
+      { campo: 'equipoId', problema: 'Este equipo está archivado.' },
+    ]);
+  }
   const advertenciaCategoria =
     torneo.categoria_genero !== 'mixed' && equipo.categoria_genero !== torneo.categoria_genero;
 

@@ -23,13 +23,13 @@ import { FiltrosRapidos } from '@/components/descubrimiento/FiltrosRapidos';
 import { FiltrosDesplegables } from '@/components/descubrimiento/FiltrosDesplegables';
 import { MarcaInvicta } from '@/components/marca/MarcaInvicta';
 import styles from './pagina.module.css';
+import { MODALIDADES } from '@/lib/modalidades';
 
 export const metadata: Metadata = {
   title: conNombreProducto('Descubrí torneos'),
   description: 'Encontrá torneos de fútbol amateur cerca de vos.',
 };
 
-const MODALIDADES = ['f5', 'f7', 'f8', 'f9', 'f11'] as const;
 const CATEGORIAS_EDAD = ['open', 'u13', 'u15', 'u17', 'u20', 'veterans_35', 'veterans_45'] as const;
 const CATEGORIAS_GENERO = ['male', 'female', 'mixed'] as const;
 

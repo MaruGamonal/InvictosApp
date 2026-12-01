@@ -19,7 +19,7 @@ function mockearDb(opciones: {
   categoriaTorneo?: string;
   aprobados?: number;
   cupoEquipos?: number;
-  equipoExistente?: { id: string; categoria_genero: string } | null;
+  equipoExistente?: { id: string; categoria_genero: string; estado?: string } | null;
   yaInscripto?: boolean;
 }) {
   const consultasCliente: string[] = [];
@@ -62,8 +62,12 @@ function mockearDb(opciones: {
           if (texto.trim().startsWith('SELECT count(*) FROM inscripcion')) {
             return { rows: [{ count: String(opciones.aprobados ?? 0) }] };
           }
-          if (texto.includes('SELECT id, categoria_genero FROM equipo')) {
-            return { rows: opciones.equipoExistente ? [opciones.equipoExistente] : [] };
+          if (texto.includes('SELECT id, categoria_genero, estado FROM equipo')) {
+            return {
+              rows: opciones.equipoExistente
+                ? [{ estado: 'active', ...opciones.equipoExistente }]
+                : [],
+            };
           }
           if (texto.trim().startsWith('SELECT 1 FROM inscripcion')) {
             return { rows: opciones.yaInscripto ? [{}] : [] };
@@ -183,5 +187,27 @@ describe('inscribirEquipoManual', () => {
         contextoCon('usuario-1'),
       ),
     ).rejects.toMatchObject({ codigo: 'SIN_PERMISO' });
+  });
+});
+
+/**
+ * El organizador no elige de una lista que incluya archivados
+ * —`buscarEquipos` sólo devuelve activos— pero el `equipoId` viaja en
+ * el pedido, así que esconder la opción no alcanza: la regla se
+ * comprueba acá.
+ */
+describe('inscribirEquipoManual con el equipo archivado', () => {
+  it('lo rechaza, y dice por qué', async () => {
+    mockearDb({
+      rolEnOrganizacion: 'owner',
+      equipoExistente: { id: EQUIPO, categoria_genero: 'male', estado: 'archived' },
+    });
+    const { inscribirEquipoManual } = await import('./inscribirEquipoManual');
+    const fallo = await inscribirEquipoManual(
+      { torneoId: TORNEO, equipoId: EQUIPO },
+      contextoCon('usuario-1'),
+    ).catch((e) => e);
+    expect(fallo.codigo).toBe('DATOS_INVALIDOS');
+    expect(fallo.detalle[0].problema).toMatch(/archivado/i);
   });
 });

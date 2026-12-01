@@ -25,7 +25,7 @@ afterEach(() => {
  */
 describe('FormularioInvitarAdministrador', () => {
   function completarYEnviar(utilidades: ReturnType<typeof render>, correo = 'nueva@example.com') {
-    fireEvent.change(utilidades.getByLabelText('Correo de la persona'), {
+    fireEvent.change(utilidades.getByLabelText('¿No tiene cuenta? Invitala por correo'), {
       target: { value: correo },
     });
     fireEvent.click(utilidades.getByRole('button', { name: 'Invitar administrador' }));

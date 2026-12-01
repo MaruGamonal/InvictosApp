@@ -35,13 +35,17 @@ describe('BotonPedirSumarme', () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
     vi.stubGlobal('fetch', fetchMock);
 
-    const { getByRole, getByText } = render(<BotonPedirSumarme equipoId="e-1" />);
+    const { getByRole, getByText, queryByRole } = render(<BotonPedirSumarme equipoId="e-1" />);
     fireEvent.click(getByRole('button', { name: 'Pedir sumarme' }));
 
-    // Antes el botón quedaba deshabilitado diciendo "Solicitud enviada
-    // ✓" y no había forma de echarse atrás.
+    // Hubo dos extremos: un botón deshabilitado "Solicitud enviada ✓"
+    // sin forma de echarse atrás, y después "Retirar la solicitud" como
+    // botón relleno de acento —el más llamativo de la cabecera para
+    // deshacer—. Ahora: el estado a la vista y retirar como enlace.
     await waitFor(() => expect(getByRole('button', { name: 'Retirar la solicitud' })).toBeTruthy());
     expect(getByRole('button', { name: 'Retirar la solicitud' })).not.toBeDisabled();
+    expect(getByRole('status').textContent).toBe('Solicitud enviada ✓');
+    expect(queryByRole('button', { name: 'Pedir sumarme' })).toBeNull();
     expect(getByText(/falta que te respondan/)).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/solicitar-ingreso',

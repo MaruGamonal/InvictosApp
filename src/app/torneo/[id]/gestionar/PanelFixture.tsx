@@ -14,6 +14,8 @@ export interface FaseGestion {
 export interface PanelFixtureProps {
   fases: FaseGestion[];
   equipoNombres: Record<string, string>;
+  /** Fases que ya tienen fixture confirmado: ahí generar es regenerar. */
+  fasesConFixture?: string[];
 }
 
 interface PartidoPropuesto {
@@ -40,7 +42,7 @@ interface Propuesta {
  * (`confirmarFixture` acepta exactamente esa forma) — editarla a mano
  * antes de confirmar queda para más adelante.
  */
-export function PanelFixture({ fases, equipoNombres }: PanelFixtureProps) {
+export function PanelFixture({ fases, equipoNombres, fasesConFixture = [] }: PanelFixtureProps) {
   const router = useRouter();
   const [faseActiva, setFaseActiva] = useState<string | null>(null);
   const [propuesta, setPropuesta] = useState<Propuesta | null>(null);
@@ -115,9 +117,23 @@ export function PanelFixture({ fases, equipoNombres }: PanelFixtureProps) {
         <div key={fase.id} className={styles.filaIntegrante}>
           <div className={styles.filaIntegranteCabecera}>
             <span className={styles.nombreIntegrante}>{fase.nombre}</span>
-            <button type="button" onClick={() => generar(fase.id)} disabled={enviando}>
-              Generar fixture
-            </button>
+            {/* Con el fixture ya armado, generar es reemplazarlo: no puede
+                ser la acción que se ve como la recomendada. Era el botón
+                relleno de arriba de todo en un torneo en curso. */}
+            {fasesConFixture.includes(fase.id) ? (
+              <button
+                type="button"
+                className={styles.botonSecundarioChico}
+                onClick={() => generar(fase.id)}
+                disabled={enviando}
+              >
+                Regenerar fixture
+              </button>
+            ) : (
+              <button type="button" onClick={() => generar(fase.id)} disabled={enviando}>
+                Generar fixture
+              </button>
+            )}
           </div>
 
           {faseActiva === fase.id && propuesta && (
@@ -135,7 +151,7 @@ export function PanelFixture({ fases, equipoNombres }: PanelFixtureProps) {
 
               {propuesta.partidosJugadosQueSePerderian > 0 && (
                 <>
-                  <p className={styles.avisoChico}>
+                  <p className={styles.avisoAdvertencia}>
                     Ya hay {propuesta.partidosJugadosQueSePerderian} resultado
                     {propuesta.partidosJugadosQueSePerderian === 1 ? '' : 's'} cargado
                     {propuesta.partidosJugadosQueSePerderian === 1 ? '' : 's'} en esta fase —

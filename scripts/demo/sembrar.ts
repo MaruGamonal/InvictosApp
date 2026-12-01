@@ -26,6 +26,7 @@ import {
   PASSWORD_DEMO,
   type UsuarioDemo,
 } from './_identidad';
+import type { Modalidad } from '@/lib/modalidades';
 
 /**
  * Dataset de desarrollo de INVICTA, armado sobre el modelo actual.
@@ -87,7 +88,7 @@ async function crearEquipoDemo(opciones: {
   nombre: string;
   ciudadId: string;
   categoriaGenero: 'male' | 'female' | 'mixed';
-  modalidadHabitual?: 'f5' | 'f7' | 'f8' | 'f9' | 'f11';
+  modalidadHabitual?: Modalidad;
   jugadores: string[];
 }): Promise<EquipoDemo> {
   const nombre = `${opciones.nombre} [DEMO]`;

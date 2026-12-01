@@ -61,7 +61,6 @@ export function FormularioNuevaPassword() {
           id="password"
           required
           minLength={8}
-          placeholder="••••••••"
           value={password}
           onChange={setPassword}
           autoComplete="new-password"

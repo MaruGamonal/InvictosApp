@@ -59,7 +59,11 @@ export default async function PaginaFixture({ params }: { params: Promise<{ id: 
       {organiza && (
         <div>
           <span className={styles.tituloSeccion}>Formato</span>
-          <PanelFixture fases={gestion.fases} equipoNombres={equipoNombres} />
+          <PanelFixture
+            fases={gestion.fases}
+            equipoNombres={equipoNombres}
+            fasesConFixture={[...new Set(gestion.partidos.map((partido) => partido.faseId))]}
+          />
         </div>
       )}
 

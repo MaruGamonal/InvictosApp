@@ -233,7 +233,6 @@ export function FormularioIngreso({ modoInicial, accionPendiente, volverA = null
           id="password"
           required
           minLength={esCrear ? 8 : undefined}
-          placeholder="••••••••"
           value={password}
           onChange={setPassword}
           autoComplete={esCrear ? 'new-password' : 'current-password'}

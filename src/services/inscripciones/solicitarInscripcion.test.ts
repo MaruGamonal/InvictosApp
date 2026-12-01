@@ -18,6 +18,7 @@ function mockearDb(opciones: {
   estadoTorneo?: string;
   categoriaTorneo?: string;
   categoriaEquipo?: string;
+  estadoEquipo?: string;
   admiteListaEspera?: boolean;
   aprobados?: number;
   cupoEquipos?: number;
@@ -68,8 +69,15 @@ function mockearDb(opciones: {
               : [],
           };
         }
-        if (texto.startsWith('SELECT categoria_genero FROM equipo')) {
-          return { rows: [{ categoria_genero: opciones.categoriaEquipo ?? 'male' }] };
+        if (texto.startsWith('SELECT categoria_genero, estado FROM equipo')) {
+          return {
+            rows: [
+              {
+                categoria_genero: opciones.categoriaEquipo ?? 'male',
+                estado: opciones.estadoEquipo ?? 'active',
+              },
+            ],
+          };
         }
         if (texto.includes('FROM inscripcion i\n       JOIN torneo t')) {
           return { rows: opciones.otraDivisionInscripta ? [{ '?column?': 1 }] : [] };
@@ -236,5 +244,24 @@ describe('solicitarInscripcion', () => {
     await expect(
       solicitarInscripcion({ torneoId: TORNEO, equipoId: EQUIPO }, contextoCon(null)),
     ).rejects.toMatchObject({ codigo: 'NO_AUTENTICADO' });
+  });
+});
+
+/**
+ * Archivar es la baja lógica del equipo (UC-15) y no borra los vínculos
+ * del plantel, así que quien era capitán sigue pasando el permiso. Sin
+ * esto, un equipo dado de baja podía anotarse a un torneo nuevo y
+ * volver a aparecer como si existiera.
+ */
+describe('solicitarInscripcion con el equipo archivado', () => {
+  it('lo rechaza, y dice por qué', async () => {
+    mockearDb({ perfilId: 'perfil-1', estadoEquipo: 'archived' });
+    const { solicitarInscripcion } = await import('./solicitarInscripcion');
+    const fallo = await solicitarInscripcion(
+      { torneoId: TORNEO, equipoId: EQUIPO },
+      contextoCon('usuario-1'),
+    ).catch((e) => e);
+    expect(fallo.codigo).toBe('DATOS_INVALIDOS');
+    expect(fallo.detalle[0].problema).toMatch(/archivado/i);
   });
 });
