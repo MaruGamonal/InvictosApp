@@ -38,7 +38,11 @@ export function construirEnlaceNotificacion(
 
   if (entidadOrigenTipo === 'equipo') {
     if (tipo === 'team_invitation') return `/equipo/${entidadOrigenId}/invitacion`;
-    if (tipo === 'team_join_requested' || tipo === 'roster_required') {
+    if (
+      tipo === 'team_join_requested' ||
+      tipo === 'team_member_joined' ||
+      tipo === 'roster_required'
+    ) {
       return `/equipo/${entidadOrigenId}/gestionar`;
     }
     return `/equipo/${entidadOrigenId}`;

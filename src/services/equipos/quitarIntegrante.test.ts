@@ -16,9 +16,11 @@ function mockearDb(opciones: {
   rowCountUpdate?: number;
   sigueHabilitadoEnTorneoEnCurso?: boolean;
 }) {
+  const consultas: { texto: string; valores: unknown[] }[] = [];
   vi.doMock('@/db/cliente', () => ({
     obtenerPool: () => ({
-      query: async (texto: string) => {
+      query: async (texto: string, valores: unknown[] = []) => {
+        consultas.push({ texto: texto.trim(), valores });
         if (texto.includes('FROM perfil_deportivo')) {
           return { rows: opciones.perfilPropioId ? [{ id: opciones.perfilPropioId }] : [] };
         }
@@ -42,6 +44,7 @@ function mockearDb(opciones: {
       },
     }),
   }));
+  return consultas;
 }
 
 describe('quitarIntegrante', () => {
@@ -162,5 +165,43 @@ describe('quitarIntegrante', () => {
         contextoCon(null),
       ),
     ).rejects.toMatchObject({ codigo: 'NO_AUTENTICADO' });
+  });
+});
+
+/**
+ * Quién dio la baja cambia el estado, y de eso depende que sacar a
+ * alguien sirva de algo: `removed` no lo revive una solicitud, `left`
+ * sí.
+ */
+/**
+ * Quién dio la baja cambia el estado, y de eso depende que sacar a
+ * alguien sirva de algo: a un `removed` no lo revive una solicitud, a
+ * un `left` sí.
+ */
+describe('quitarIntegrante y de quién fue la decisión', () => {
+  const EQUIPO = '11111111-1111-1111-1111-111111111111';
+  const CAPITAN = '22222222-2222-2222-2222-222222222222';
+  const OTRO = '55555555-5555-5555-5555-555555555555';
+
+  it('el capitán sacando a otro deja removed', async () => {
+    const consultas = mockearDb({
+      perfilPropioId: CAPITAN,
+      rolesEnEquipo: ['captain'],
+      capitanDelEquipo: CAPITAN,
+    });
+    const { quitarIntegrante } = await import('./quitarIntegrante');
+    await quitarIntegrante({ equipoId: EQUIPO, perfilId: OTRO }, contextoCon('usuario-1'));
+
+    const baja = consultas.find((c) => c.texto.startsWith('UPDATE integrante_equipo'))!;
+    expect(baja.valores).toContain('removed');
+  });
+
+  it('irse uno mismo deja left', async () => {
+    const consultas = mockearDb({ perfilPropioId: OTRO, capitanDelEquipo: CAPITAN });
+    const { quitarIntegrante } = await import('./quitarIntegrante');
+    await quitarIntegrante({ equipoId: EQUIPO, perfilId: OTRO }, contextoCon('usuario-1'));
+
+    const baja = consultas.find((c) => c.texto.startsWith('UPDATE integrante_equipo'))!;
+    expect(baja.valores).toContain('left');
   });
 });

@@ -68,7 +68,7 @@ function mockearDb(opciones: {
 }
 
 describe('solicitarIngreso', () => {
-  it('crea la solicitud y notifica a capitán y delegados', async () => {
+  it('suma al plantel en el acto y avisa a capitán y delegados', async () => {
     mockearDb({
       estadoEquipo: 'active',
       perfilId: '21111111-1111-1111-1111-111111111111',
@@ -84,17 +84,17 @@ describe('solicitarIngreso', () => {
       contextoCon('usuario-1'),
     );
 
-    expect(resultado).toEqual({ estado: 'requested' });
+    expect(resultado).toEqual({ estado: 'active' });
     expect(notificarMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        tipo: 'team_join_requested',
+        tipo: 'team_member_joined',
         destinatarios: { usuarioIds: ['usuario-cap', 'usuario-del'] },
       }),
       expect.anything(),
     );
   });
 
-  it('si ya hay una invitación pendiente, cruza a active y no notifica team_join_requested', async () => {
+  it('si ya hay una invitación pendiente, cruza a active y no avisa de nada', async () => {
     mockearDb({
       estadoEquipo: 'active',
       perfilId: '21111111-1111-1111-1111-111111111111',
@@ -184,5 +184,47 @@ describe('solicitarIngreso', () => {
         contextoCon('usuario-1'),
       ),
     ).rejects.toMatchObject({ codigo: 'CUENTA_NO_CONFIRMADA' });
+  });
+});
+
+/**
+ * El remedio que reemplaza a la autorización del capitán es que pueda
+ * sacar a quien no corresponda. Sin esto, sacar y volver a entrar sería
+ * un bucle que el capitán no puede ganar, y ese remedio no existiría.
+ */
+describe('solicitarIngreso después de que el capitán te dio de baja', () => {
+  it('no deja volver a entrar, y dice qué hacer', async () => {
+    mockearDb({
+      estadoEquipo: 'active',
+      perfilId: '21111111-1111-1111-1111-111111111111',
+      estadoVinculoExistente: 'removed',
+    });
+    const { solicitarIngreso } = await import('./solicitarIngreso');
+
+    const fallo = await solicitarIngreso(
+      { equipoId: '11111111-1111-1111-1111-111111111111' },
+      contextoCon('usuario-1'),
+    ).catch((e) => e);
+
+    expect(fallo.codigo).toBe('DATOS_INVALIDOS');
+    expect(fallo.detalle[0].problema).toMatch(/te dio de baja/i);
+    expect(notificarMock).not.toHaveBeenCalled();
+  });
+
+  /** Irse por cuenta propia no cierra nada: no hubo decisión que respetar. */
+  it('pero sí deja volver a quien se había ido solo', async () => {
+    mockearDb({
+      estadoEquipo: 'active',
+      perfilId: '21111111-1111-1111-1111-111111111111',
+      estadoVinculoExistente: 'left',
+    });
+    const { solicitarIngreso } = await import('./solicitarIngreso');
+
+    const resultado = await solicitarIngreso(
+      { equipoId: '11111111-1111-1111-1111-111111111111' },
+      contextoCon('usuario-1'),
+    );
+
+    expect(resultado).toEqual({ estado: 'active' });
   });
 });

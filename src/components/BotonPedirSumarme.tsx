@@ -16,10 +16,22 @@ export interface BotonPedirSumarmeProps {
 }
 
 /**
- * "Pedir sumarme" (UC-53) al plantel de un equipo — el camino inverso a
- * que te inviten. Pide rol `player` siempre (D-85); el capitán la
- * resuelve desde la gestión del equipo, que no es parte de esta
- * pantalla pública.
+ * "Sumarme al equipo" (UC-53) — el camino inverso a que te inviten.
+ * Siempre con rol `player` (D-85).
+ *
+ * **Sumarse es inmediato.** Ya no espera que el capitán autorice: al
+ * volver, la persona es parte del plantel y el botón desaparece, igual
+ * que para cualquier integrante. El capitán recibe el aviso y puede
+ * sacarla si no corresponde.
+ *
+ * El camino de "solicitud enviada / retirar" sigue acá para las
+ * solicitudes que quedaron sin responder de antes del cambio: esas
+ * filas existen y la persona tiene que poder retirarlas. Para una
+ * solicitud nueva ya no hay forma de llegar a ese estado.
+ *
+ * El archivo conserva el nombre viejo para no chocar con otros cambios
+ * en curso sobre la ficha del equipo; lo que describe hoy es el de
+ * arriba.
  *
  * La ficha es pública y cacheada por evento (D-04b): nace visible para
  * cualquiera, con la sesión real recién se sabe si quien mira ya tiene
@@ -85,7 +97,7 @@ export function BotonPedirSumarme({ equipoId, deshabilitado = false }: BotonPedi
       if (!respuesta.ok) {
         if (cuerpo?.error?.codigo === 'CUENTA_NO_CONFIRMADA') {
           // Por aviso y no reemplazando el botón: la ficha del equipo
-          // queda exactamente como estaba, con «Pedir sumarme» a la
+          // queda exactamente como estaba, con «Sumarme al equipo» a la
           // vista para volver a intentarlo después de confirmar.
           setEstado({ paso: 'inicial' });
           avisos.cuentaNoConfirmada();
@@ -93,11 +105,17 @@ export function BotonPedirSumarme({ equipoId, deshabilitado = false }: BotonPedi
         }
         setEstado({
           paso: 'error',
-          mensaje: cuerpo?.error?.mensaje ?? 'No pudimos enviar la solicitud. Probá de nuevo.',
+          mensaje:
+            cuerpo?.error?.detalle?.[0]?.problema ??
+            cuerpo?.error?.mensaje ??
+            'No pudimos sumarte. Probá de nuevo.',
         });
         return;
       }
-      setEstado({ paso: 'enviado' });
+      // Ya es parte del plantel: el botón se va y la ficha se recarga
+      // para mostrarla en la lista.
+      setEstado({ paso: 'ya-soy-miembro' });
+      router.refresh();
     } catch {
       setEstado({ paso: 'error', mensaje: 'No pudimos conectar. Probá de nuevo.' });
     }
@@ -140,9 +158,10 @@ export function BotonPedirSumarme({ equipoId, deshabilitado = false }: BotonPedi
   return (
     <div className={styles.grupoEnFila}>
       {esperando ? (
-        // Lo que se ve es el estado, como "Siguiendo ✓". Retirar es
-        // deshacer, y era el botón relleno de acento: el más llamativo de
-        // la pantalla.
+        // Sólo para una solicitud vieja, de cuando hacía falta que el
+        // capitán respondiera. Lo que se ve es el estado, como
+        // "Siguiendo ✓"; retirar es deshacer, y era el botón relleno de
+        // acento: el más llamativo de la pantalla.
         <span className={styles.estadoPedido} role="status">
           {estado.paso === 'retirando' ? 'Retirando…' : 'Solicitud enviada ✓'}
         </span>
@@ -153,7 +172,7 @@ export function BotonPedirSumarme({ equipoId, deshabilitado = false }: BotonPedi
           disabled={estado.paso === 'enviando' || deshabilitado}
           className={styles.botonActivo}
         >
-          {estado.paso === 'enviando' ? 'Enviando…' : 'Pedir sumarme'}
+          {estado.paso === 'enviando' ? 'Sumándote…' : 'Sumarme al equipo'}
         </button>
       )}
       {estado.paso === 'enviado' && (
