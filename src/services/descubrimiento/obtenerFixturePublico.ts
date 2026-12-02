@@ -26,6 +26,9 @@ export interface PartidoFixturePublico {
   equipoVisitante: { id: string; nombre: string; escudoUrl: string | null };
   golesLocal: number | null;
   golesVisitante: number | null;
+  /** Sólo en una llave empatada: cómo se definió. */
+  penalesLocal: number | null;
+  penalesVisitante: number | null;
   fechaHoraProgramada: string | null;
   fechaHoraOriginal: string | null;
   sedeNombre: string | null;
@@ -86,6 +89,8 @@ export const obtenerFixturePublico: Servicio<ObtenerFixturePublicoInput, Fixture
     visitante_escudo: string | null;
     goles_local: number | null;
     goles_visitante: number | null;
+    penales_local: number | null;
+    penales_visitante: number | null;
     fecha_hora_programada: Date | null;
     fecha_hora_original: Date | null;
     sede_nombre: string | null;
@@ -95,7 +100,8 @@ export const obtenerFixturePublico: Servicio<ObtenerFixturePublicoInput, Fixture
     `SELECT p.id, p.numero_fecha, f.id AS fase_id, f.nombre AS fase_nombre, g.nombre AS grupo_nombre, p.estado,
             el.id AS local_id, el.nombre AS local_nombre, el.escudo_url AS local_escudo,
             ev.id AS visitante_id, ev.nombre AS visitante_nombre, ev.escudo_url AS visitante_escudo,
-            p.goles_local, p.goles_visitante, p.fecha_hora_programada, p.fecha_hora_original,
+            p.goles_local, p.goles_visitante, p.penales_local, p.penales_visitante,
+            p.fecha_hora_programada, p.fecha_hora_original,
             s.nombre AS sede_nombre,
             jp.id AS jugador_del_partido_perfil_id, jp.nombre_visible AS jugador_del_partido_nombre
      FROM partido p
@@ -125,6 +131,8 @@ export const obtenerFixturePublico: Servicio<ObtenerFixturePublicoInput, Fixture
     },
     golesLocal: fila.goles_local,
     golesVisitante: fila.goles_visitante,
+    penalesLocal: fila.penales_local,
+    penalesVisitante: fila.penales_visitante,
     fechaHoraProgramada: fila.fecha_hora_programada?.toISOString() ?? null,
     fechaHoraOriginal: fila.fecha_hora_original?.toISOString() ?? null,
     sedeNombre: fila.sede_nombre,

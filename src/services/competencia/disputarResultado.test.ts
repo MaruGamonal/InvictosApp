@@ -10,10 +10,22 @@ const PARTIDO = {
   torneo_id: 'to-1',
   equipo_local_id: 'eq-local',
   equipo_visitante_id: 'eq-visita',
+  estado: 'played',
   estado_resultado: 'loaded',
   // Lo cargó la capitana del local: la que puede responder es la visita.
   cargado_por_usuario_id: 'usr-cargo',
+  fecha_carga_resultado: new Date(),
+  fecha_confirmacion_resultado: null,
+  torneo_estado: 'in_progress',
+  es_relampago: false,
 };
+
+/** `06` D-95: lo cargó el organizador y nació confirmado; nadie lo confirmó. */
+const CARGADO_POR_EL_ORGANIZADOR = {
+  estado_resultado: 'confirmed',
+  cargado_por_usuario_id: 'usr-organizador',
+};
+const HORA = 60 * 60 * 1000;
 
 /**
  * `usr-cargo` es capitán del local; `usr-rival`, de la visita. Con eso
@@ -38,7 +50,7 @@ function mockearDb(
       connect: async () => cliente,
       query: async (texto: string, parametros: unknown[] = []) => {
         const sql = texto.trim();
-        if (sql.startsWith('SELECT torneo_id')) {
+        if (sql.includes('FROM partido p JOIN torneo t')) {
           return { rows: [{ ...PARTIDO, ...opciones.partido }] };
         }
         if (sql.startsWith('SELECT id FROM perfil_deportivo')) {
@@ -92,7 +104,8 @@ describe('disputarResultado', () => {
     expect(update!.sql).toContain("estado_resultado = 'disputed'");
     // El UPDATE exige que siga en `loaded`: si alguien lo confirmó
     // mientras tanto, la objeción llegó tarde y no se guarda a medias.
-    expect(update!.sql).toContain("estado_resultado = 'loaded'");
+    // Candado: sólo si sigue en el estado que se leyó (`loaded`).
+    expect(update!.parametros).toEqual(['11111111-1111-1111-1111-111111111111', 'loaded']);
   });
 
   /** La razón de ser del permiso: cualquiera no objeta el partido de otros. */
@@ -123,7 +136,10 @@ describe('disputarResultado', () => {
   });
 
   it('un resultado ya confirmado no se objeta', async () => {
-    mockearDb({ partido: { estado_resultado: 'confirmed' } });
+    // Confirmado por el rival o por el plazo: los dos escriben la fecha de confirmación.
+    mockearDb({
+      partido: { estado_resultado: 'confirmed', fecha_confirmacion_resultado: new Date() },
+    });
     vi.doMock('@/services/notificaciones/notificar', () => ({ notificar: vi.fn() }));
     const { disputarResultado } = await import('./disputarResultado');
 
@@ -187,5 +203,96 @@ describe('disputarResultado', () => {
       }),
       CAPITANA_RIVAL,
     );
+  });
+
+  describe('resultado cargado por el organizador (`06` D-95)', () => {
+    function conNotificar() {
+      vi.doMock('@/services/notificaciones/notificar', () => ({ notificar: vi.fn() }));
+      vi.doMock('@/lib/permisos', async (original) => ({
+        ...(await original<Record<string, unknown>>()),
+        usuariosQueGestionanElTorneo: async () => ['usr-organizador'],
+      }));
+    }
+    const PARTIDO_ID = '11111111-1111-1111-1111-111111111111';
+
+    it('cualquiera de los dos equipos lo objeta dentro de las 72 horas', async () => {
+      const escrituras = mockearDb({
+        partido: {
+          ...CARGADO_POR_EL_ORGANIZADOR,
+          fecha_carga_resultado: new Date(Date.now() - HORA),
+        },
+      });
+      conNotificar();
+      const { disputarResultado } = await import('./disputarResultado');
+
+      // `usr-cargo` es capitán del local: con el organizador cargando, también puede.
+      const resultado = await disputarResultado(
+        { partidoId: PARTIDO_ID, motivo: MOTIVO },
+        { usuarioId: 'usr-cargo', permisos: {}, esSistema: false },
+      );
+      expect(resultado.estadoResultado).toBe('disputed');
+      const update = escrituras.find((e) => e.sql.startsWith('UPDATE partido'));
+      // El candado es el estado que se leyó: si alguien lo corrigió en el medio, no se pisa.
+      expect(update!.parametros).toEqual([PARTIDO_ID, 'confirmed']);
+    });
+
+    it('pasadas las 72 horas, ya no', async () => {
+      mockearDb({
+        partido: {
+          ...CARGADO_POR_EL_ORGANIZADOR,
+          fecha_carga_resultado: new Date(Date.now() - 73 * HORA),
+        },
+      });
+      conNotificar();
+      const { disputarResultado } = await import('./disputarResultado');
+      await expect(
+        disputarResultado({ partidoId: PARTIDO_ID, motivo: MOTIVO }, CAPITANA_RIVAL),
+      ).rejects.toMatchObject({ codigo: 'RESULTADO_NO_OBJETABLE' });
+    });
+
+    it('en un relámpago la ventana cierra al finalizar el torneo, no a las 72 horas (D-100)', async () => {
+      mockearDb({
+        partido: {
+          ...CARGADO_POR_EL_ORGANIZADOR,
+          es_relampago: true,
+          torneo_estado: 'finished',
+          fecha_carga_resultado: new Date(Date.now() - HORA),
+        },
+      });
+      conNotificar();
+      const { disputarResultado } = await import('./disputarResultado');
+      await expect(
+        disputarResultado({ partidoId: PARTIDO_ID, motivo: MOTIVO }, CAPITANA_RIVAL),
+      ).rejects.toMatchObject({ codigo: 'RESULTADO_NO_OBJETABLE' });
+    });
+
+    it('si ya hubo una objeción y el organizador la resolvió, su decisión es final', async () => {
+      mockearDb({ partido: CARGADO_POR_EL_ORGANIZADOR, objecionAbierta: true });
+      conNotificar();
+      const { disputarResultado } = await import('./disputarResultado');
+      await expect(
+        disputarResultado({ partidoId: PARTIDO_ID, motivo: MOTIVO }, CAPITANA_RIVAL),
+      ).rejects.toMatchObject({ codigo: 'RESULTADO_NO_OBJETABLE' });
+    });
+
+    it('confirmado por el rival (tiene fecha de confirmación), no se reabre', async () => {
+      mockearDb({
+        partido: { ...CARGADO_POR_EL_ORGANIZADOR, fecha_confirmacion_resultado: new Date() },
+      });
+      conNotificar();
+      const { disputarResultado } = await import('./disputarResultado');
+      await expect(
+        disputarResultado({ partidoId: PARTIDO_ID, motivo: MOTIVO }, CAPITANA_RIVAL),
+      ).rejects.toMatchObject({ codigo: 'RESULTADO_NO_OBJETABLE' });
+    });
+
+    it('alguien que no es de ninguno de los dos equipos, tampoco', async () => {
+      mockearDb({ partido: CARGADO_POR_EL_ORGANIZADOR });
+      conNotificar();
+      const { disputarResultado } = await import('./disputarResultado');
+      await expect(
+        disputarResultado({ partidoId: PARTIDO_ID, motivo: MOTIVO }, AJENO),
+      ).rejects.toMatchObject({ codigo: 'SIN_PERMISO' });
+    });
   });
 });

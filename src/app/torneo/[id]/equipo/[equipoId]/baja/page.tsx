@@ -7,6 +7,7 @@ import { conNombreProducto } from '@/lib/nombreProducto';
 import { PanelDarDeBaja } from './PanelDarDeBaja';
 import styles from './pagina.module.css';
 import { CabeceraDeTarea } from '@/components/CabeceraDeTarea';
+import { rutaDeIngreso } from '@/lib/volverTrasIngresar';
 
 export const metadata: Metadata = { title: conNombreProducto('Dar de baja del torneo') };
 
@@ -20,7 +21,7 @@ export default async function PaginaDarDeBaja({
 }) {
   const { id, equipoId } = await params;
   const contexto = await construirContexto();
-  if (!contexto.usuarioId) redirect('/ingresar');
+  if (!contexto.usuarioId) redirect(rutaDeIngreso(`/torneo/${id}/equipo/${equipoId}/baja`));
 
   let resumen;
   try {

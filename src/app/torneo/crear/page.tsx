@@ -9,6 +9,7 @@ import { estadoParaCrear } from '@/app/_puedeCrear';
 import { FormularioCrearTorneo } from './FormularioCrearTorneo';
 import styles from '../../ingresar/pagina.module.css';
 import { CabeceraDeTarea } from '@/components/CabeceraDeTarea';
+import { rutaDeIngreso } from '@/lib/volverTrasIngresar';
 
 export const metadata: Metadata = { title: conNombreProducto('Crear torneo') };
 
@@ -24,7 +25,7 @@ export const metadata: Metadata = { title: conNombreProducto('Crear torneo') };
  */
 export default async function PaginaCrearTorneo() {
   const contexto = await construirContexto();
-  if (!contexto.usuarioId) redirect('/ingresar');
+  if (!contexto.usuarioId) redirect(rutaDeIngreso('/torneo/crear'));
 
   const { cuentaConfirmada, tieneOrganizacion } = await estadoParaCrear(contexto);
   if (!cuentaConfirmada) {

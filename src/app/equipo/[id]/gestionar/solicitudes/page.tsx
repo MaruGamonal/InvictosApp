@@ -9,6 +9,7 @@ import { conNombreProducto } from '@/lib/nombreProducto';
 import { PanelSolicitudesIngreso } from './PanelSolicitudesIngreso';
 import styles from './pagina.module.css';
 import { CabeceraDeTarea } from '@/components/CabeceraDeTarea';
+import { rutaDeIngreso } from '@/lib/volverTrasIngresar';
 
 export const metadata: Metadata = { title: conNombreProducto('Solicitudes de ingreso') };
 
@@ -26,7 +27,7 @@ export default async function PaginaSolicitudesIngreso({
 }) {
   const { id } = await params;
   const contexto = await construirContexto();
-  if (!contexto.usuarioId) redirect('/ingresar');
+  if (!contexto.usuarioId) redirect(rutaDeIngreso(`/equipo/${id}/gestionar/solicitudes`));
 
   const perfil = await obtenerMiPerfil(undefined, contexto);
   const roles = await obtenerRolesEnEquipo(perfil.id, id);

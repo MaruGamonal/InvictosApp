@@ -17,6 +17,15 @@ export interface AccionesEstadoTorneoProps {
    * pendientes") o una que hay que confirmar sabiendo lo que se pierde.
    */
   partidosPendientes?: number;
+  /**
+   * Resultados con una objeción sin resolver. `06` D-23b: finalizar es
+   * manual justamente porque el organizador "suele tener algo más que
+   * hacer —resolver una disputa— antes". Con objeciones abiertas no se
+   * sugiere finalizar, y la confirmación dice qué se pierde: después ya
+   * no se puede corregir el resultado (la carga exige el torneo en
+   * curso), sólo dejarlo como está.
+   */
+  objecionesAbiertas?: number;
 }
 
 type EstadoDestino =
@@ -43,6 +52,7 @@ export function AccionesEstadoTorneo({
   estado,
   tienePartidos,
   partidosPendientes = 0,
+  objecionesAbiertas = 0,
 }: AccionesEstadoTorneoProps) {
   const router = useRouter();
   const avisos = useAvisos();
@@ -137,7 +147,7 @@ export function AccionesEstadoTorneo({
       */}
       {estado === 'in_progress' && !confirmandoFinal && (
         <>
-          {partidosPendientes === 0 && tienePartidos && (
+          {partidosPendientes === 0 && objecionesAbiertas === 0 && tienePartidos && (
             <p className={styles.avisoChico}>
               Ya se jugaron todos los partidos: podés finalizar el torneo.
             </p>
@@ -145,7 +155,11 @@ export function AccionesEstadoTorneo({
           <div className={styles.filaAcciones}>
             <button
               type="button"
-              className={partidosPendientes > 0 ? styles.botonSecundarioChico : undefined}
+              className={
+                partidosPendientes > 0 || objecionesAbiertas > 0
+                  ? styles.botonSecundarioChico
+                  : undefined
+              }
               onClick={() => setConfirmandoFinal(true)}
               disabled={enviando !== null}
             >
@@ -169,13 +183,18 @@ export function AccionesEstadoTorneo({
             {partidosPendientes > 0
               ? `Quedan ${partidosPendientes} ${partidosPendientes === 1 ? 'partido' : 'partidos'} sin jugar. `
               : ''}
+            {objecionesAbiertas > 0
+              ? `${objecionesAbiertas === 1 ? 'Hay 1 resultado objetado' : `Hay ${objecionesAbiertas} resultados objetados`} sin resolver: después de finalizar sólo vas a poder dejarlo como está, ya no corregirlo. `
+              : ''}
             Al finalizar, la tabla queda como está y ya no se pueden cargar resultados. No se puede
             deshacer. Los equipos reciben el aviso.
           </p>
           <div className={styles.filaAcciones}>
             <button
               type="button"
-              className={partidosPendientes > 0 ? styles.botonPeligro : undefined}
+              className={
+                partidosPendientes > 0 || objecionesAbiertas > 0 ? styles.botonPeligro : undefined
+              }
               onClick={() => avanzar('finished')}
               disabled={enviando !== null}
             >

@@ -22,3 +22,6 @@ test/e2e/.escenario.json
 
 # Salida de la skill revision-diseno (capturas e informes)
 .revision-diseno/
+
+# Salida de la skill validacion-funcional (trazabilidad e informes)
+.validacion-funcional/

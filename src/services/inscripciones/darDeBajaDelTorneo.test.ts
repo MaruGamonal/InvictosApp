@@ -33,6 +33,8 @@ function mockearDb(opciones: {
     equipo_visitante_id: string;
   }[];
   hayListaDeEspera?: boolean;
+  /** Si el equipo ya tiene partidos en el fixture. Por defecto, sólo con el torneo en curso. */
+  tieneFixture?: boolean;
 }) {
   const consultasCliente: { texto: string; valores: unknown[] }[] = [];
   vi.doMock('@/db/cliente', () => ({
@@ -75,6 +77,10 @@ function mockearDb(opciones: {
         query: async (texto: string, valores: unknown[] = []) => {
           const t = texto.trim();
           consultasCliente.push({ texto: t, valores });
+          if (t.startsWith('SELECT 1 FROM partido')) {
+            const tiene = opciones.tieneFixture ?? opciones.estadoTorneo === 'in_progress';
+            return { rows: tiene ? [{ existe: 1 }] : [] };
+          }
           if (t.startsWith('SELECT equipo_id FROM inscripcion')) {
             return { rows: opciones.hayListaDeEspera ? [{ equipo_id: EQUIPO_PROMOVIDO }] : [] };
           }
@@ -313,5 +319,32 @@ describe('darDeBajaDelTorneo', () => {
         contextoCon('usuario-1'),
       ),
     ).rejects.toMatchObject({ codigo: 'NO_ENCONTRADO' });
+  });
+
+  it('con el fixture armado pero el torneo suspendido, sus pendientes se resuelven igual y no se promueve a nadie (D-08b)', async () => {
+    const consultas = mockearDb({
+      rolEnOrganizacion: 'owner',
+      estadoTorneo: 'suspended',
+      tieneFixture: true,
+      hayListaDeEspera: true,
+      partidosPendientes: [
+        {
+          id: 'partido-pendiente',
+          grupo_id: null,
+          equipo_local_id: EQUIPO_QUE_SE_VA,
+          equipo_visitante_id: 'equipo-rival',
+        },
+      ],
+    });
+    const { darDeBajaDelTorneo } = await import('./darDeBajaDelTorneo');
+
+    const resultado = await darDeBajaDelTorneo(
+      { torneoId: TORNEO, equipoId: EQUIPO_QUE_SE_VA, motivo: 'disciplinary' },
+      contextoCon('usuario-organizador'),
+    );
+
+    expect(resultado.partidosAfectados).toBe(1);
+    expect(resultado.equipoPromovidoDeListaDeEspera).toBeNull();
+    expect(consultas.some((c) => c.texto.startsWith('UPDATE partido'))).toBe(true);
   });
 });

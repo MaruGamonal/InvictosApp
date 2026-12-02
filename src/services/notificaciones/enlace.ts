@@ -56,6 +56,9 @@ export function construirEnlaceNotificacion(
   }
 
   if (entidadOrigenTipo === 'torneo') {
+    // Es del capitán, no del organizador: lo lleva a la ficha, donde su
+    // inscripción aprobada ofrece armar la lista de buena fe.
+    if (tipo === 'roster_required') return `/torneo/${entidadOrigenId}`;
     if (modo === 'organizador') return `/torneo/${entidadOrigenId}/gestionar`;
     if (tipo === 'registration_received') return `/torneo/${entidadOrigenId}/gestionar`;
     return `/torneo/${entidadOrigenId}`;

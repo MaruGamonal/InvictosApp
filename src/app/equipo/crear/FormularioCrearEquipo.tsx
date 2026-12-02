@@ -12,6 +12,14 @@ import { CabeceraDeTarea } from '@/components/CabeceraDeTarea';
 
 interface Props {
   provincias: ProvinciaListada[];
+  /**
+   * El torneo desde el que se llegó a crear el equipo, si se llegó desde
+   * "Inscribir a mi equipo". Al terminar vuelve ahí con el panel de
+   * inscripción abierto (`05` 4.4, paso F: "con el torneo esperándolo
+   * del otro lado"). Sin esto aterrizaba en el equipo y el torneo se
+   * perdía.
+   */
+  torneoParaInscribir?: string | null;
 }
 
 const CATEGORIAS_GENERO = [
@@ -37,7 +45,10 @@ const CATEGORIAS_GENERO = [
  * y si falla no se redirige a ciegas: el equipo ya está creado, así que
  * la pantalla lo dice, ofrece entrar igual y explica dónde reintentar.
  */
-export function FormularioCrearEquipo({ provincias }: Props) {
+export function FormularioCrearEquipo({ provincias, torneoParaInscribir = null }: Props) {
+  const destinoAlTerminar = (equipoId: string) =>
+    torneoParaInscribir ? `/torneo/${torneoParaInscribir}?inscribir=1` : `/equipo/${equipoId}`;
+  const volverA = torneoParaInscribir ? `/torneo/${torneoParaInscribir}` : '/inicio';
   const [nombre, setNombre] = useState('');
   const [categoriaGenero, setCategoriaGenero] = useState('');
   const [ciudadId, setCiudadId] = useState('');
@@ -124,7 +135,7 @@ export function FormularioCrearEquipo({ provincias }: Props) {
         }
       }
 
-      window.location.assign(`/equipo/${equipoId}`);
+      window.location.assign(destinoAlTerminar(equipoId));
     } catch {
       setError('No pudimos conectar. Probá de nuevo.');
       setEnviando(false);
@@ -136,13 +147,13 @@ export function FormularioCrearEquipo({ provincias }: Props) {
   if (escudoFallido) {
     return (
       <div className={styles.tarjeta}>
-        <CabeceraDeTarea volverA="/inicio" titulo="Equipo creado" />
+        <CabeceraDeTarea volverA={volverA} titulo="Equipo creado" />
         <p className={styles.error}>{escudoFallido.mensaje}</p>
         <p className={styles.texto}>
           El equipo quedó creado sin escudo. Podés subirlo cuando quieras desde Gestionar equipo.
         </p>
-        <a className={styles.boton} href={`/equipo/${escudoFallido.equipoId}`}>
-          Ir al equipo
+        <a className={styles.boton} href={destinoAlTerminar(escudoFallido.equipoId)}>
+          {torneoParaInscribir ? 'Seguir con la inscripción' : 'Ir al equipo'}
         </a>
       </div>
     );
@@ -151,9 +162,13 @@ export function FormularioCrearEquipo({ provincias }: Props) {
   return (
     <form className={styles.tarjeta} onSubmit={enviar}>
       <CabeceraDeTarea
-        volverA="/inicio"
+        volverA={volverA}
         titulo="Crear equipo"
-        descripcion="Podés inscribirlo con el plantel vacío y sumar gente después."
+        descripcion={
+          torneoParaInscribir
+            ? 'Cuando lo crees volvés al torneo para inscribirlo. El plantel lo sumás después.'
+            : 'Podés inscribirlo con el plantel vacío y sumar gente después.'
+        }
       />
 
       {error && <p className={styles.error}>{error}</p>}

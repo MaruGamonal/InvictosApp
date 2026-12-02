@@ -172,4 +172,66 @@ describe('el capitán carga el resultado de su partido', () => {
     );
     expect(resultado.estadoResultado).toBe('confirmed');
   });
+
+  /**
+   * Un equipo carga sólo mientras el partido espera resultado: lo mismo
+   * que decide la pantalla, ahora exigido por el servicio. Antes, por API,
+   * un capitán reabría lo que el organizador ya había confirmado, o pisaba
+   * la carga del rival en vez de responderla, y la tabla cambiaba.
+   */
+  it('no recarga un resultado que el organizador ya confirmó', async () => {
+    const { escenario, partidoId, capitanLocal } = await escenarioConPartido();
+    const antes = await obtenerPartido({ partidoId }, escenario.titular.contexto);
+    const cargado = await cargarResultado(
+      { partidoId, version: antes.version, golesLocal: 0, golesVisitante: 3 },
+      escenario.titular.contexto,
+    );
+
+    await expect(
+      cargarResultado(
+        { partidoId, version: cargado.version, golesLocal: 5, golesVisitante: 0 },
+        capitanLocal.contexto,
+      ),
+    ).rejects.toMatchObject({ codigo: 'RESULTADO_YA_CARGADO' });
+
+    const despues = await obtenerPartido({ partidoId }, escenario.titular.contexto);
+    expect(despues.estadoResultado).toBe('confirmed');
+    expect([despues.golesLocal, despues.golesVisitante]).toEqual([0, 3]);
+  });
+
+  it('el rival no pisa lo que cargó el otro capitán: le queda confirmar u objetar', async () => {
+    const { partidoId, capitanLocal, capitanVisitante } = await escenarioConPartido();
+    const antes = await obtenerPartido({ partidoId }, capitanLocal.contexto);
+    const cargado = await cargarResultado(
+      { partidoId, version: antes.version, golesLocal: 2, golesVisitante: 1 },
+      capitanLocal.contexto,
+    );
+
+    await expect(
+      cargarResultado(
+        { partidoId, version: cargado.version, golesLocal: 1, golesVisitante: 2 },
+        capitanVisitante.contexto,
+      ),
+    ).rejects.toMatchObject({ codigo: 'RESULTADO_YA_CARGADO' });
+
+    const paraElVisitante = await obtenerPartido({ partidoId }, capitanVisitante.contexto);
+    expect(paraElVisitante.estadoResultado).toBe('loaded');
+    expect([paraElVisitante.golesLocal, paraElVisitante.golesVisitante]).toEqual([2, 1]);
+    expect(paraElVisitante.puedeResponder).toBe(true);
+  });
+
+  it('el organizador sí corrige lo que cargó un capitán (T15)', async () => {
+    const { escenario, partidoId, capitanLocal } = await escenarioConPartido();
+    const antes = await obtenerPartido({ partidoId }, capitanLocal.contexto);
+    const cargado = await cargarResultado(
+      { partidoId, version: antes.version, golesLocal: 2, golesVisitante: 1 },
+      capitanLocal.contexto,
+    );
+
+    const corregido = await cargarResultado(
+      { partidoId, version: cargado.version, golesLocal: 2, golesVisitante: 2 },
+      escenario.titular.contexto,
+    );
+    expect(corregido.estadoResultado).toBe('confirmed');
+  });
 });

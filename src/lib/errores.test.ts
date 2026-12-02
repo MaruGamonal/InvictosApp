@@ -44,7 +44,12 @@ describe('CODIGOS_ERROR', () => {
     // con el mismo rol sí carga.
     // Más TORNEO_YA_TIENE_EQUIPOS: volver a borrador es sólo antes de
     // que se anote nadie, y el mensaje nombra las salidas que sí hay.
-    expect(codigos).toHaveLength(40);
+    // Más RESULTADO_YA_CARGADO: un equipo no recarga un partido que ya
+    // tiene resultado — confirma u objeta (T29); corregir es del
+    // organizador (T15).
+    // Más LLAVE_EMPATADA_SIN_DEFINICION: en eliminación directa un
+    // empate sin penales deja la ronda siguiente sin poder armarse.
+    expect(codigos).toHaveLength(42);
   });
 
   it.each(codigos)(

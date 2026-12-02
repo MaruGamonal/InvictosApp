@@ -12,6 +12,10 @@ export interface PanelResponderResultadoProps {
   puedeResponder: boolean;
   puedeResolverObjecion: boolean;
   confirmaSoloEl: string | null;
+  /** `06` D-95: lo cargó el organizador; quien mira sólo puede objetarlo. */
+  puedeObjetarCargaDelOrganizador?: boolean;
+  /** Hasta cuándo; `null` en un relámpago (hasta que termine el torneo). */
+  objetableHasta?: string | null;
 }
 
 type Paso =
@@ -54,6 +58,8 @@ export function PanelResponderResultado({
   puedeResponder,
   puedeResolverObjecion,
   confirmaSoloEl,
+  puedeObjetarCargaDelOrganizador = false,
+  objetableHasta = null,
 }: PanelResponderResultadoProps) {
   const router = useRouter();
   const [paso, setPaso] = useState<Paso>({ tipo: 'inicial' });
@@ -225,6 +231,35 @@ export function PanelResponderResultado({
             }
           >
             {enviando ? 'Confirmando…' : 'Confirmar resultado'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // `06` D-95: el organizador cargó y ya cuenta en la tabla. No hay nada
+  // que confirmar —ofrecerlo sería mentir que falta—, sólo objetar, y
+  // la pantalla dice hasta cuándo.
+  if (puedeObjetarCargaDelOrganizador) {
+    return (
+      <div className={styles.bloqueAccion}>
+        <p className={styles.texto}>
+          Lo cargó la organización y ya cuenta en la tabla. Si no coincide, podés objetarlo
+          {objetableHasta
+            ? ` hasta el ${FORMATO_PLAZO.format(new Date(objetableHasta))}.`
+            : ' hasta que termine el torneo.'}
+        </p>
+        <div className={styles.filaBotones}>
+          <button
+            type="button"
+            className={styles.botonSecundario}
+            disabled={enviando}
+            onClick={() => {
+              setTexto('');
+              setPaso({ tipo: 'objetando' });
+            }}
+          >
+            No coincide
           </button>
         </div>
       </div>

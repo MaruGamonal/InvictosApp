@@ -4,6 +4,8 @@ import { obtenerPool } from '@/db/cliente';
 import { crearError } from '@/lib/errores';
 import { validarEntrada } from '@/lib/validacion';
 import { verificarPermisoTorneo } from '@/lib/permisos';
+import { contextoDeSistema } from '@/lib/contexto';
+import { confirmarResultado } from '@/services/competencia/confirmarResultado';
 import { invalidarCacheEquipo, invalidarCacheTorneo } from '@/lib/cache';
 import { notificarCambioDeTorneo } from './_notificarCambio';
 
@@ -73,6 +75,10 @@ export const avanzarEstado: Servicio<AvanzarEstadoInput, { estado: string }> = a
     datos.torneoId,
   ]);
 
+  if (datos.estadoDestino === 'finished') {
+    await confirmarPendientesDeUnRelampago(datos.torneoId);
+  }
+
   if (datos.estadoDestino === 'in_progress') {
     await notificarCambioDeTorneo(datos.torneoId, 'tournament_started', contexto);
   } else if (datos.estadoDestino === 'finished') {
@@ -94,3 +100,39 @@ export const avanzarEstado: Servicio<AvanzarEstadoInput, { estado: string }> = a
 
   return { estado: datos.estadoDestino };
 };
+
+/**
+ * `06` D-100 / `11` T29: en un relámpago (ventana del torneo de 3 días o
+ * menos, D-99) los resultados `loaded` sin objeción **se confirman al
+ * finalizar**, no a las 72 horas. Antes quedaban esperando la tarea
+ * horaria: hasta una hora con la copa ya entregada y la tabla final
+ * todavía provisoria.
+ *
+ * Por el mismo camino que la tarea (`confirmarResultado` con el contexto
+ * de sistema), así que la confirmación queda igual que una por plazo. Si
+ * alguna falla, no frena la finalización: la tarea horaria la vuelve a
+ * intentar, con el mismo criterio (`confirmarResultadosVencidos`).
+ */
+async function confirmarPendientesDeUnRelampago(torneoId: string): Promise<void> {
+  const pool = obtenerPool();
+  const { rows } = await pool.query<{ id: string }>(
+    `SELECT p.id
+     FROM partido p
+     JOIN torneo t ON t.id = p.torneo_id
+     WHERE p.torneo_id = $1
+       AND p.estado_resultado = 'loaded'
+       AND (t.fecha_fin_estimada::date - t.fecha_inicio_estimada::date) <= 2
+       AND NOT EXISTS (
+         SELECT 1 FROM disputa_resultado d WHERE d.partido_id = p.id AND d.estado = 'open'
+       )`,
+    [torneoId],
+  );
+  const sistema = contextoDeSistema();
+  for (const { id } of rows) {
+    try {
+      await confirmarResultado({ partidoId: id }, sistema);
+    } catch {
+      // La retoma la tarea horaria (ver arriba).
+    }
+  }
+}

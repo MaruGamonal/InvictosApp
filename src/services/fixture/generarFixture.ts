@@ -107,6 +107,8 @@ function determinarGanador(partido: {
   equipo_visitante_id: string;
   goles_local: number | null;
   goles_visitante: number | null;
+  penales_local: number | null;
+  penales_visitante: number | null;
 }): string {
   if (partido.goles_local === null || partido.goles_visitante === null) {
     throw crearError('DATOS_INVALIDOS', [
@@ -114,10 +116,20 @@ function determinarGanador(partido: {
     ]);
   }
   if (partido.goles_local === partido.goles_visitante) {
+    // Empatado: lo define la tanda de penales (`cargarResultado` la exige
+    // en las llaves desde la migración de penales). Si no está es un
+    // partido cargado antes de eso, y ahí sí no hay forma de saber quién
+    // pasa: el organizador tiene que corregir el resultado cargándola.
+    if (partido.penales_local !== null && partido.penales_visitante !== null) {
+      return partido.penales_local > partido.penales_visitante
+        ? partido.equipo_local_id
+        : partido.equipo_visitante_id;
+    }
     throw crearError('DATOS_INVALIDOS', [
       {
         campo: 'partido',
-        problema: 'Un partido de eliminación directa terminó empatado y no tiene ganador definido.',
+        problema:
+          'Un partido de eliminación directa terminó empatado sin penales cargados: corregí el resultado indicando cómo salieron.',
       },
     ]);
   }
@@ -195,10 +207,12 @@ export const generarFixture: Servicio<GenerarFixtureInput, FixturePropuesto> = a
     equipo_visitante_id: string;
     goles_local: number | null;
     goles_visitante: number | null;
+    penales_local: number | null;
+    penales_visitante: number | null;
     estado: string;
     estado_resultado: string;
   }>(
-    'SELECT id, numero_fecha, equipo_local_id, equipo_visitante_id, goles_local, goles_visitante, estado, estado_resultado FROM partido WHERE fase_id = $1 ORDER BY numero_fecha ASC',
+    'SELECT id, numero_fecha, equipo_local_id, equipo_visitante_id, goles_local, goles_visitante, penales_local, penales_visitante, estado, estado_resultado FROM partido WHERE fase_id = $1 ORDER BY numero_fecha ASC',
     [datos.faseId],
   );
 

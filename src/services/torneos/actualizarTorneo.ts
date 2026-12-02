@@ -100,9 +100,13 @@ export const actualizarTorneo: Servicio<ActualizarTorneoInput, { id: string }> =
     estado: string;
     fecha_inicio_estimada: Date | null;
     fecha_fin_estimada: Date | null;
-  }>('SELECT estado, fecha_inicio_estimada, fecha_fin_estimada FROM torneo WHERE id = $1', [
-    datos.torneoId,
-  ]);
+    direccion: string | null;
+    cupo_equipos: number | null;
+  }>(
+    `SELECT estado, fecha_inicio_estimada, fecha_fin_estimada, direccion, cupo_equipos
+     FROM torneo WHERE id = $1`,
+    [datos.torneoId],
+  );
   if (!torneoActual[0]) throw crearError('NO_ENCONTRADO');
   const estaPublicado = torneoActual[0].estado !== 'draft';
 
@@ -153,12 +157,21 @@ export const actualizarTorneo: Servicio<ActualizarTorneoInput, { id: string }> =
   );
   if (rowCount === 0) throw crearError('NO_ENCONTRADO');
 
-  const CAMPOS_QUE_NOTIFICAN: Array<keyof ActualizarTorneoInput> = [
-    'fechaInicioEstimada',
-    'direccion',
-    'cupoEquipos',
-  ];
-  const tocaCampoRelevante = CAMPOS_QUE_NOTIFICAN.some((campo) => datos[campo] !== undefined);
+  // Notifica si alguno de los campos de D-22b **cambió**, no si vino en
+  // el pedido: el formulario de edición los manda siempre, y antes
+  // corregir sólo la descripción le avisaba a todos los inscriptos y
+  // seguidores (T10: "cuando se le cambia la descripción, entonces se
+  // guarda sin notificar").
+  const anterior = torneoActual[0];
+  const cambioLaFecha =
+    datos.fechaInicioEstimada !== undefined &&
+    new Date(datos.fechaInicioEstimada).getTime() !==
+      (anterior.fecha_inicio_estimada?.getTime() ?? null);
+  const cambioLaSede =
+    datos.direccion !== undefined && datos.direccion.trim() !== (anterior.direccion ?? '').trim();
+  const cambioElCupo =
+    datos.cupoEquipos !== undefined && datos.cupoEquipos !== anterior.cupo_equipos;
+  const tocaCampoRelevante = cambioLaFecha || cambioLaSede || cambioElCupo;
   if (estaPublicado && tocaCampoRelevante) {
     await notificarCambioDeTorneo(datos.torneoId, 'tournament_rules_updated', contexto);
   }

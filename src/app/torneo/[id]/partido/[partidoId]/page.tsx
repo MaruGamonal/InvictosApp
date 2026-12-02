@@ -88,6 +88,11 @@ export default async function PaginaPartido({
         <div className={styles.estado}>
           <Badge campo="partido.estado" valor={partido.estado} />
         </div>
+        {/* Por qué no se jugó: se guardaba y no se mostraba. Ganar por
+            presentación no es lo mismo que ganar 3 a 0 (`05` §5). */}
+        {partido.motivoNoDisputado && (
+          <p className={styles.notaDelMarcador}>{partido.motivoNoDisputado}</p>
+        )}
         {hayResultado ? (
           <Marcador
             nombreLocal={partido.local.nombre}
@@ -111,6 +116,17 @@ export default async function PaginaPartido({
               <span className={styles.nombreEquipo}>{partido.visitante.nombre}</span>
             </div>
           </div>
+        )}
+        {/* Llave empatada: el marcador queda como fue y al lado se dice
+            cómo se definió. Sin esto, un 1 a 1 en una semifinal no
+            explica por qué pasó uno y no el otro. */}
+        {partido.penalesLocal !== null && partido.penalesVisitante !== null && (
+          <p className={styles.notaDelMarcador}>
+            {partido.penalesLocal > partido.penalesVisitante
+              ? partido.local.nombre
+              : partido.visitante.nombre}{' '}
+            pasó por penales: {partido.penalesLocal} a {partido.penalesVisitante}
+          </p>
         )}
 
         {/* Los goles, justo debajo del marcador que explican. */}
@@ -155,6 +171,22 @@ export default async function PaginaPartido({
               <dd>{partido.cargadoPor}</dd>
             </div>
           )}
+          {/* `05` §5: una corrección no se esconde. Lo vigente es el
+              marcador de arriba; acá, lo que hubo antes, quién y cuándo. */}
+          {partido.correcciones.map((correccion) => (
+            <div key={correccion.fecha} className={styles.dato}>
+              <dt>Se corrigió</dt>
+              <dd>
+                Era {correccion.golesLocalAnterior} a {correccion.golesVisitanteAnterior}
+                {correccion.penalesLocalAnterior !== null &&
+                correccion.penalesVisitanteAnterior !== null
+                  ? ` (${correccion.penalesLocalAnterior} a ${correccion.penalesVisitanteAnterior} por penales)`
+                  : ''}
+                {correccion.corregidoPor ? ` · lo cambió ${correccion.corregidoPor}` : ''} ·{' '}
+                {FORMATO_FECHA.format(new Date(correccion.fecha))}
+              </dd>
+            </div>
+          ))}
         </dl>
 
         {partido.objecionAbierta && (
@@ -170,6 +202,7 @@ export default async function PaginaPartido({
             version={partido.version}
             localNombre={partido.local.nombre}
             visitanteNombre={partido.visitante.nombre}
+            esEliminacion={partido.esEliminacion}
           />
         )}
 
@@ -194,6 +227,8 @@ export default async function PaginaPartido({
           puedeResponder={partido.puedeResponder}
           puedeResolverObjecion={partido.puedeResolverObjecion}
           confirmaSoloEl={partido.confirmaSoloEl}
+          puedeObjetarCargaDelOrganizador={partido.puedeObjetarCargaDelOrganizador}
+          objetableHasta={partido.objetableHasta}
         />
       </main>
     </div>

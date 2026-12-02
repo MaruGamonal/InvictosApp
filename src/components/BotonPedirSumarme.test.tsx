@@ -101,14 +101,47 @@ describe('BotonPedirSumarme', () => {
     await waitFor(() => expect(getByText('No encontramos la solicitud.')).toBeTruthy());
   });
 
-  it('sin sesión (401), manda a /ingresar y vuelve a habilitar el botón', async () => {
+  it('sin sesión (401), manda a /ingresar con el equipo para volver y completar el pedido', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) });
     vi.stubGlobal('fetch', fetchMock);
 
     const { getByRole } = render(<BotonPedirSumarme equipoId="e-1" />);
     fireEvent.click(getByRole('button', { name: 'Sumarme al equipo' }));
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/ingresar'));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/ingresar?accion=sumarme&equipoId=e-1'));
+  });
+
+  it('al volver de ingresar con ?sumarme=1, completa el pedido solo y limpia la URL', async () => {
+    window.history.replaceState(null, '', '/equipo/e-1?sumarme=1');
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.startsWith('/api/equipos/mi-rol')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, data: { roles: [] } }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ ok: true, data: {} }) };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<BotonPedirSumarme equipoId="e-1" />);
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith('/api/solicitar-ingreso', expect.anything()),
+    );
+    expect(window.location.search).toBe('');
+  });
+
+  it('con ?sumarme=1 pero ya siendo del equipo, no pide nada', async () => {
+    window.history.replaceState(null, '', '/equipo/e-1?sumarme=1');
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: true, data: { roles: ['player'] } }),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<BotonPedirSumarme equipoId="e-1" />);
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/solicitar-ingreso', expect.anything());
   });
 
   it('si ya tengo un rol en el equipo, el botón ni se muestra', async () => {

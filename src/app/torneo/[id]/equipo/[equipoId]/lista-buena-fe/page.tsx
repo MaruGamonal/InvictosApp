@@ -7,6 +7,7 @@ import { conNombreProducto } from '@/lib/nombreProducto';
 import { PanelListaDeBuenaFe } from './PanelListaDeBuenaFe';
 import styles from './pagina.module.css';
 import { CabeceraDeTarea } from '@/components/CabeceraDeTarea';
+import { rutaDeIngreso } from '@/lib/volverTrasIngresar';
 
 export const metadata: Metadata = { title: conNombreProducto('Lista de buena fe') };
 
@@ -23,7 +24,8 @@ export default async function PaginaListaDeBuenaFe({
 }) {
   const { id, equipoId } = await params;
   const contexto = await construirContexto();
-  if (!contexto.usuarioId) redirect('/ingresar');
+  if (!contexto.usuarioId)
+    redirect(rutaDeIngreso(`/torneo/${id}/equipo/${equipoId}/lista-buena-fe`));
 
   let lista;
   try {

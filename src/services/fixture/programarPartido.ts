@@ -6,6 +6,7 @@ import { validarEntrada } from '@/lib/validacion';
 import { verificarPermisoTorneo } from '@/lib/permisos';
 import { invalidarCacheTorneo } from '@/lib/cache';
 import { notificar } from '@/services/notificaciones/notificar';
+import { ESTADOS_QUE_ESPERAN_RESULTADO } from '@/lib/marcador';
 
 /**
  * UC-30 — Asignar o cambiar fecha, hora y sede de un partido. Un
@@ -50,12 +51,13 @@ export const programarPartido: Servicio<ProgramarPartidoInput, { estado: 'schedu
   const { rows: partidoRows } = await pool.query<{
     torneo_id: string;
     organizacion_id: string;
+    torneo_estado: string;
     estado: string;
     fecha_hora_programada: Date | null;
     equipo_local_id: string;
     equipo_visitante_id: string;
   }>(
-    `SELECT p.torneo_id, t.organizacion_id, p.estado, p.fecha_hora_programada, p.equipo_local_id, p.equipo_visitante_id
+    `SELECT p.torneo_id, t.organizacion_id, t.estado AS torneo_estado, p.estado, p.fecha_hora_programada, p.equipo_local_id, p.equipo_visitante_id
      FROM partido p JOIN torneo t ON t.id = p.torneo_id
      WHERE p.id = $1`,
     [datos.partidoId],
@@ -64,10 +66,22 @@ export const programarPartido: Servicio<ProgramarPartidoInput, { estado: 'schedu
   if (!partido) throw crearError('NO_ENCONTRADO');
   await verificarPermisoTorneo(contexto, partido.torneo_id, 'programar_partidos');
 
-  if (partido.estado === 'played') {
+  // Sólo lo que todavía espera jugarse (`04` 4.6; `11` T16: un
+  // `postponed` vuelve a `scheduled`). Antes se bloqueaba sólo `played`:
+  // un walkover o un anulado "reprogramado" volvía a `scheduled` con los
+  // goles y la tabla todavía aplicados — incluidos los walkovers que deja
+  // la baja de un equipo.
+  if (!ESTADOS_QUE_ESPERAN_RESULTADO.has(partido.estado)) {
     throw crearError('DATOS_INVALIDOS', [
-      { campo: 'partidoId', problema: 'Un partido ya jugado no se puede reprogramar.' },
+      {
+        campo: 'partidoId',
+        problema:
+          'Este partido ya está resuelto (jugado, ganado por presentación o anulado) y no se puede reprogramar.',
+      },
     ]);
+  }
+  if (partido.torneo_estado === 'finished' || partido.torneo_estado === 'cancelled') {
+    throw crearError('TRANSICION_NO_PERMITIDA');
   }
 
   let sedeId = datos.sedeId ?? null;

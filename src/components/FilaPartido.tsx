@@ -11,6 +11,9 @@ export interface FilaPartidoProps {
   equipoVisitante: { nombre: string; escudoUrl?: string | null };
   golesLocal?: number | null;
   golesVisitante?: number | null;
+  /** Llave empatada: cómo se definió, debajo del marcador (que no cambia). */
+  penalesLocal?: number | null;
+  penalesVisitante?: number | null;
   /** Texto ya formateado ("Sáb 14, 18:00") — el formato de fecha no es de este componente. Va en la línea de datos. */
   fechaProgramadaTexto?: string;
   /** Jugador del partido, si quien organizó lo eligió al cargar el resultado — solo aplica a partidos jugados. */
@@ -54,6 +57,8 @@ export function FilaPartido({
   equipoVisitante,
   golesLocal,
   golesVisitante,
+  penalesLocal,
+  penalesVisitante,
   fechaProgramadaTexto,
   jugadorDelPartido,
   sedeNombre,
@@ -91,6 +96,11 @@ export function FilaPartido({
           </span>
         ) : (
           <span className={styles.resultado}>vs</span>
+        )}
+        {hayResultado && penalesLocal != null && penalesVisitante != null && (
+          <span className={styles.penales}>
+            ({penalesLocal} - {penalesVisitante} pen.)
+          </span>
         )}
         {hayResultado && jugadorDelPartido && (
           <span className={styles.jugadorDelPartido}>⭐ {jugadorDelPartido.nombreVisible}</span>

@@ -87,6 +87,12 @@ export default async function PaginaResultados({ params }: { params: Promise<{ i
                   <span className={styles.equipoCargado}>{partido.equipoLocalNombre}</span>
                   <span className={styles.marcadorCargado}>
                     {partido.golesLocal ?? '–'} – {partido.golesVisitante ?? '–'}
+                    {partido.penalesLocal !== null && partido.penalesVisitante !== null && (
+                      <>
+                        {' '}
+                        ({partido.penalesLocal} – {partido.penalesVisitante} pen.)
+                      </>
+                    )}
                   </span>
                   <span className={styles.equipoCargado}>{partido.equipoVisitanteNombre}</span>
                 </span>

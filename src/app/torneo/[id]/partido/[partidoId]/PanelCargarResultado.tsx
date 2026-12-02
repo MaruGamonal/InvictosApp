@@ -11,6 +11,8 @@ export interface PanelCargarResultadoProps {
   version: number;
   localNombre: string;
   visitanteNombre: string;
+  /** Partido de llave: si queda empatado, pide los penales. */
+  esEliminacion?: boolean;
 }
 
 /**
@@ -38,6 +40,7 @@ export function PanelCargarResultado({
   version,
   localNombre,
   visitanteNombre,
+  esEliminacion = false,
 }: PanelCargarResultadoProps) {
   const router = useRouter();
   const [golesLocal, setGolesLocal] = useState('');
@@ -45,7 +48,21 @@ export function PanelCargarResultado({
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const completo = golesLocal !== '' && golesVisitante !== '';
+  const [penalesLocal, setPenalesLocal] = useState('');
+  const [penalesVisitante, setPenalesVisitante] = useState('');
+
+  // Llave empatada: sin penales no se sabe quién pasa y el servicio lo
+  // rechazaría. Se pide acá, antes de tocar el botón.
+  const definePorPenales =
+    esEliminacion && golesLocal !== '' && golesVisitante !== '' && golesLocal === golesVisitante;
+  const motivoPenales = !definePorPenales
+    ? null
+    : penalesLocal === '' || penalesVisitante === ''
+      ? 'Es un partido de eliminación y terminó empatado: cargá cómo salieron los penales.'
+      : penalesLocal === penalesVisitante
+        ? 'Los penales no pueden terminar empatados.'
+        : null;
+  const completo = golesLocal !== '' && golesVisitante !== '' && motivoPenales === null;
 
   async function cargar() {
     if (!completo || enviando) return;
@@ -60,6 +77,9 @@ export function PanelCargarResultado({
           version,
           golesLocal: Number(golesLocal),
           golesVisitante: Number(golesVisitante),
+          ...(definePorPenales
+            ? { penalesLocal: Number(penalesLocal), penalesVisitante: Number(penalesVisitante) }
+            : {}),
         }),
       });
       const cuerpo = await respuesta.json();
@@ -112,6 +132,38 @@ export function PanelCargarResultado({
           />
         </label>
       </div>
+
+      {definePorPenales && (
+        <div className={styles.filaCarga}>
+          <label className={styles.campoGoles}>
+            <span className={styles.nombreEquipoCarga}>Penales {localNombre}</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={GOLES_MAXIMOS_POR_EQUIPO}
+              value={penalesLocal}
+              onChange={(evento) => setPenalesLocal(evento.target.value)}
+              disabled={enviando}
+              aria-label={`Penales de ${localNombre}`}
+            />
+          </label>
+          <label className={styles.campoGoles}>
+            <span className={styles.nombreEquipoCarga}>Penales {visitanteNombre}</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={GOLES_MAXIMOS_POR_EQUIPO}
+              value={penalesVisitante}
+              onChange={(evento) => setPenalesVisitante(evento.target.value)}
+              disabled={enviando}
+              aria-label={`Penales de ${visitanteNombre}`}
+            />
+          </label>
+        </div>
+      )}
+      {motivoPenales && <p className={styles.textoBloque}>{motivoPenales}</p>}
 
       {error && <p className={styles.errorCarga}>{error}</p>}
 

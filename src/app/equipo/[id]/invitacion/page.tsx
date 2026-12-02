@@ -7,6 +7,7 @@ import { obtenerEtiqueta } from '@/lib/etiquetas';
 import { conNombreProducto } from '@/lib/nombreProducto';
 import { BotonesResponderInvitacion } from './BotonesResponderInvitacion';
 import styles from './pagina.module.css';
+import { rutaDeIngreso } from '@/lib/volverTrasIngresar';
 
 export const metadata: Metadata = { title: conNombreProducto('Responder invitación') };
 
@@ -24,7 +25,7 @@ export default async function PaginaResponderInvitacion({
 }) {
   const { id } = await params;
   const contexto = await construirContexto();
-  if (!contexto.usuarioId) redirect(`/ingresar`);
+  if (!contexto.usuarioId) redirect(rutaDeIngreso(`/equipo/${id}/invitacion`));
 
   const invitacion = await obtenerMiInvitacionPendiente({ equipoId: id }, contexto);
   if (!invitacion) notFound();

@@ -265,8 +265,16 @@ export async function verificarPermisoTorneo(
  * Lo usa T29 para avisarle de una objeción a quien puede resolverla —
  * avisarle a alguien de algo que después no puede hacer es la peor
  * combinación posible.
+ *
+ * Por la misma razón, `incluirColaboradores: false` deja sólo a quienes
+ * **definen** el torneo (titular y administradores): un colaborador
+ * opera, no resuelve inscripciones (`06`, D-32), así que avisarle de
+ * una inscripción nueva es avisarle de algo que no puede hacer.
  */
-export async function usuariosQueGestionanElTorneo(torneoId: string): Promise<string[]> {
+export async function usuariosQueGestionanElTorneo(
+  torneoId: string,
+  { incluirColaboradores = true }: { incluirColaboradores?: boolean } = {},
+): Promise<string[]> {
   const pool = obtenerPool();
   const { rows } = await pool.query<{ usuario_id: string | null }>(
     `SELECT o.usuario_titular_id AS usuario_id
@@ -279,8 +287,8 @@ export async function usuariosQueGestionanElTorneo(torneoId: string): Promise<st
      UNION
      SELECT ct.usuario_id
      FROM colaborador_torneo ct
-     WHERE ct.torneo_id = $1 AND ct.estado = 'active'`,
-    [torneoId],
+     WHERE ct.torneo_id = $1 AND ct.estado = 'active' AND $2`,
+    [torneoId, incluirColaboradores],
   );
   return rows.map((f) => f.usuario_id).filter((id): id is string => id !== null);
 }

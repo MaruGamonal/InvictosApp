@@ -7,6 +7,7 @@ import { conNombreProducto } from '@/lib/nombreProducto';
 import { PanelPublicarTorneo } from '@/components/PanelPublicarTorneo';
 import styles from '@/app/ingresar/pagina.module.css';
 import { CabeceraDeTarea } from '@/components/CabeceraDeTarea';
+import { rutaDeIngreso } from '@/lib/volverTrasIngresar';
 
 export const metadata: Metadata = { title: conNombreProducto('Listo para publicar') };
 
@@ -28,7 +29,7 @@ export default async function PaginaPublicarInicial({
 }) {
   const { id } = await params;
   const contexto = await construirContexto();
-  if (!contexto.usuarioId) redirect('/ingresar');
+  if (!contexto.usuarioId) redirect(rutaDeIngreso(`/torneo/${id}/crear/publicar`));
 
   let resumen;
   try {
