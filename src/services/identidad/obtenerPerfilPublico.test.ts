@@ -10,7 +10,10 @@ const PERFIL = '11111111-1111-1111-1111-111111111111';
 
 function mockearDb(
   perfil: { usuario_id: string | null; visibilidad: 'public' | 'restricted' },
-  opciones: { vecesJugadorDelPartido?: number } = {},
+  opciones: {
+    vecesJugadorDelPartido?: number;
+    equipos?: Array<{ id: string; fecha_incorporacion: Date | null }>;
+  } = {},
 ) {
   vi.doMock('@/db/cliente', () => ({
     obtenerPool: () => ({
@@ -32,19 +35,29 @@ function mockearDb(
           };
         }
         if (texto.includes('FROM integrante_equipo ie')) {
+          const equipos = opciones.equipos ?? [
+            { id: 'equipo-1', fecha_incorporacion: new Date('2024-01-01T00:00:00.000Z') },
+          ];
           return {
-            rows: [
-              {
-                id: 'equipo-1',
-                nombre: 'Equipo A',
-                escudo_url: null,
-                categoria_genero: 'male',
-                rol_equipo: 'player',
-                estado_vinculo: 'active',
-                fecha_incorporacion: '2024-01-01T00:00:00.000Z',
-                fecha_baja: null,
-              },
-            ],
+            rows: equipos.map((e) => ({
+              id: e.id,
+              nombre: 'Equipo A',
+              escudo_url: null,
+              categoria_genero: 'male',
+              rol_equipo: 'player',
+              estado_vinculo: 'active',
+              /**
+               * `Date`, no texto: la columna es `timestamptz` y `pg` la
+               * devuelve así. Acá decía `'2024-01-01T00:00:00.000Z'` y
+               * repetía la misma suposición equivocada que el tipo de
+               * la consulta, así que el test confirmaba el error en vez
+               * de encontrarlo — la ficha de cualquiera con fecha de
+               * incorporación tiraba 500 en producción y acá estaba
+               * todo verde.
+               */
+              fecha_incorporacion: e.fecha_incorporacion,
+              fecha_baja: null,
+            })),
           };
         }
         if (texto.includes('FROM partido') && texto.includes('jugador_del_partido_perfil_id')) {
@@ -127,5 +140,47 @@ describe('obtenerPerfilPublico', () => {
       obtenerPerfilPublico({ perfilId: PERFIL }, contextoCon(null)),
     ).rejects.toMatchObject({ codigo: 'NO_ENCONTRADO' });
     vi.doUnmock('@/db/cliente');
+  });
+});
+
+/**
+ * Reportado en vivo: "Ver cómo te ven los demás" tiraba "Algo salió
+ * mal". La ficha de quien tenía fecha de incorporación daba 500 y la
+ * de quien no la tenía abría bien, que es lo que hacía parecer el
+ * problema caprichoso.
+ *
+ * Las fechas se ordenaban con `localeCompare`, que un `Date` no tiene.
+ * Pasó inadvertido porque la consulta las declaraba `string` —una
+ * afirmación, no una comprobación— y el fixture repetía la misma
+ * suposición.
+ */
+describe('obtenerPerfilPublico y las fechas de los equipos', () => {
+  it('ordena los equipos del más reciente al más viejo', async () => {
+    mockearDb(
+      { usuario_id: 'usuario-1', visibilidad: 'public' },
+      {
+        equipos: [
+          { id: 'viejo', fecha_incorporacion: new Date('2020-03-01T00:00:00.000Z') },
+          { id: 'nuevo', fecha_incorporacion: new Date('2026-12-01T00:00:00.000Z') },
+          { id: 'sin-fecha', fecha_incorporacion: null },
+        ],
+      },
+    );
+    const { obtenerPerfilPublico } = await import('./obtenerPerfilPublico');
+    const perfil = await obtenerPerfilPublico({ perfilId: PERFIL }, contextoCon(null));
+    expect(perfil.equipos.map((e) => e.id)).toEqual(['nuevo', 'viejo', 'sin-fecha']);
+  });
+
+  /** `PerfilPublico` promete texto: devolver un `Date` engaña a quien lo use. */
+  it('devuelve las fechas como texto ISO, no como Date', async () => {
+    mockearDb(
+      { usuario_id: 'usuario-1', visibilidad: 'public' },
+      {
+        equipos: [{ id: 'e-1', fecha_incorporacion: new Date('2024-01-01T00:00:00.000Z') }],
+      },
+    );
+    const { obtenerPerfilPublico } = await import('./obtenerPerfilPublico');
+    const perfil = await obtenerPerfilPublico({ perfilId: PERFIL }, contextoCon(null));
+    expect(perfil.equipos[0]!.temporadaInicio).toBe('2024-01-01T00:00:00.000Z');
   });
 });

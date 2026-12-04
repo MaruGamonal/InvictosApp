@@ -81,8 +81,15 @@ export const obtenerPerfilPublico: Servicio<ObtenerPerfilPublicoInput, PerfilPub
     categoria_genero: string;
     rol_equipo: string;
     estado_vinculo: string;
-    fecha_incorporacion: string | null;
-    fecha_baja: string | null;
+    /**
+     * `timestamptz`, y `pg` las devuelve como `Date`, no como texto.
+     * Estaban declaradas `string` —una afirmación, no una
+     * comprobación— y el compilador creyó. Lo de abajo las ordenaba
+     * con `localeCompare`, que un `Date` no tiene: la ficha de
+     * cualquiera con fecha de incorporación tiraba 500.
+     */
+    fecha_incorporacion: Date | null;
+    fecha_baja: Date | null;
   }>(
     `SELECT DISTINCT ON (e.id)
             e.id, e.nombre, e.escudo_url, e.categoria_genero,
@@ -93,7 +100,13 @@ export const obtenerPerfilPublico: Servicio<ObtenerPerfilPublicoInput, PerfilPub
      ORDER BY e.id, ie.fecha_incorporacion DESC NULLS LAST`,
     [datos.perfilId],
   );
-  equipos.sort((a, b) => (b.fecha_incorporacion ?? '').localeCompare(a.fecha_incorporacion ?? ''));
+  // Por tiempo, no por texto: son fechas, y compararlas como cadenas
+  // fue justamente el error. Sin fecha va al final, que es donde tiene
+  // que estar lo que no se sabe cuándo empezó.
+  const enMilisegundos = (fecha: Date | null) => fecha?.getTime() ?? 0;
+  equipos.sort(
+    (a, b) => enMilisegundos(b.fecha_incorporacion) - enMilisegundos(a.fecha_incorporacion),
+  );
 
   const { rows: filaVecesJugadorDelPartido } = await pool.query<{ cantidad: string }>(
     `SELECT count(*) AS cantidad FROM partido
@@ -115,8 +128,11 @@ export const obtenerPerfilPublico: Servicio<ObtenerPerfilPublicoInput, PerfilPub
       categoriaGenero: e.categoria_genero,
       rolEquipo: e.rol_equipo,
       esActual: e.estado_vinculo === 'active',
-      temporadaInicio: e.fecha_incorporacion,
-      temporadaFin: e.fecha_baja,
+      // A texto acá y no en la pantalla: `PerfilPublico` promete
+      // `string | null`, y devolver un `Date` deja a quien lo consuma
+      // creyendo que tiene una cadena.
+      temporadaInicio: e.fecha_incorporacion?.toISOString() ?? null,
+      temporadaFin: e.fecha_baja?.toISOString() ?? null,
     })),
     fotoUrl: mostrarCompleto ? perfil.foto_url : null,
     posicion: mostrarCompleto ? perfil.posicion : null,
