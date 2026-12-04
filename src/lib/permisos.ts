@@ -59,7 +59,15 @@ export type AccionTorneo =
   | 'programar_partidos'
   | 'registrar_no_disputados';
 
-export type AccionEquipo = 'gestionar_plantel' | 'inscribir_a_torneo' | 'accion_de_capitan';
+export type AccionEquipo =
+  /** Cualquier integrante activo: el equipo se gestiona entre todos. */
+  | 'gestionar_plantel'
+  /** Cualquier integrante activo. */
+  | 'inscribir_a_torneo'
+  /** Capitán o Delegado: sacar a alguien del plantel. */
+  | 'quitar_integrante'
+  /** Capitán exclusivamente. */
+  | 'accion_de_capitan';
 
 /** Roles activos de una persona en un equipo puntual. */
 export async function obtenerRolesEnEquipo(
@@ -102,11 +110,15 @@ export async function tieneSolicitudDeIngresoPendiente(
 }
 
 /**
- * Ids de los equipos donde la persona es Capitana o Delegada — los
- * únicos roles que pueden actuar administrativamente sobre un equipo
- * (`verificarPermisoEquipo`). Alimenta selectores de "a cuál de mis
- * equipos" (p. ej. inscribir a un torneo) sin que cada uno reimplemente
- * el mismo criterio de rol.
+ * Ids de los equipos que la persona integra — todos, con cualquier rol,
+ * porque inscribir a un torneo lo puede hacer cualquier integrante
+ * activo (`verificarPermisoEquipo`). Alimenta selectores de "a cuál de
+ * mis equipos" sin que cada uno reimplemente el mismo criterio.
+ *
+ * Tiene que decir lo mismo que `verificarPermisoEquipo` para
+ * `inscribir_a_torneo`: si acá quedara más cerrado, el equipo no
+ * aparecería en el selector aunque la acción estuviera permitida, y el
+ * síntoma sería "no puedo inscribir a mi equipo" sin ningún error.
  */
 export async function listarEquiposGestionablesPorPerfil(
   usuarioPerfilId: string,
@@ -114,7 +126,7 @@ export async function listarEquiposGestionablesPorPerfil(
   const pool = obtenerPool();
   const { rows } = await pool.query<{ equipo_id: string }>(
     `SELECT DISTINCT equipo_id FROM integrante_equipo
-     WHERE perfil_id = $1 AND estado_vinculo = 'active' AND rol_equipo IN ('captain', 'delegate')`,
+     WHERE perfil_id = $1 AND estado_vinculo = 'active'`,
     [usuarioPerfilId],
   );
   return rows.map((r) => r.equipo_id);
@@ -286,14 +298,26 @@ export async function usuariosQueGestionanElTorneo(torneoId: string): Promise<st
 }
 
 /**
- * Verifica que el contexto pueda hacer `accion` sobre un equipo. Capitán y
- * Delegado gestionan el plantel y las inscripciones; Jugador y DT no, sin
- * importar cuántos vínculos tengan con el equipo (`06`, D-25): el rol
- * `coach` es deportivo, nunca administrativo por sí solo.
+ * Verifica que el contexto pueda hacer `accion` sobre un equipo. Son
+ * tres niveles, de más abierto a más cerrado.
  *
- * `accion_de_capitan` es más estricta: designar o quitar roles internos
- * y archivar el equipo son del **Capitán exclusivamente** (`10`, 4.3) —
- * el Delegado gestiona el día a día, pero no reconfigura quién manda.
+ * **Cualquier integrante activo** gestiona el plantel y las
+ * inscripciones. Antes era de Capitán y Delegado (`06`, D-25), y se
+ * abrió a pedido: los equipos amateur se organizan entre todos, y
+ * depender de que una sola persona entre a la aplicación dejaba
+ * solicitudes sin responder e inscripciones sin hacer. Es deliberado
+ * que sea amplio — el equipo se gobierna solo, y si hace falta
+ * restringirlo se restringe acá, en un lugar.
+ *
+ * **Capitán o Delegado** para `quitar_integrante`: sacar a alguien es
+ * lo único de la gestión diaria que no se abrió. Es la contracara de
+ * que sumarse sea inmediato (`solicitarIngreso`), y si cualquiera
+ * pudiera sacar a cualquiera, dos personas podrían estar todo el día
+ * sacándose la una a la otra.
+ *
+ * **Capitán exclusivamente** para `accion_de_capitan`: designar o
+ * quitar roles internos y archivar el equipo (`10`, 4.3) — el día a
+ * día se comparte, pero quién manda no se reconfigura entre todos.
  *
  * `usuarioPerfilId` es el `perfil_deportivo_id` de quien invoca, no su
  * `usuario_id`: este vínculo se resuelve contra la identidad deportiva
@@ -315,8 +339,17 @@ export async function verificarPermisoEquipo(
     return;
   }
 
-  const puedeGestionar = roles.some((rol) => ROLES_QUE_HABLAN_POR_EL_EQUIPO.includes(rol));
-  if (!puedeGestionar) throw crearError('SIN_PERMISO');
+  if (accion === 'quitar_integrante') {
+    if (!roles.some((rol) => ROLES_QUE_HABLAN_POR_EL_EQUIPO.includes(rol))) {
+      throw crearError('SIN_PERMISO');
+    }
+    return;
+  }
+
+  // Alcanza con integrar el plantel. `obtenerRolesEnEquipo` devuelve
+  // sólo vínculos `active`, así que una invitación sin responder o una
+  // baja no habilitan nada.
+  if (roles.length === 0) throw crearError('SIN_PERMISO');
 }
 
 /**

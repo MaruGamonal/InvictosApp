@@ -247,8 +247,8 @@ describe('confirmarPlantel', () => {
     ).rejects.toMatchObject({ codigo: 'NO_ENCONTRADO' });
   });
 
-  it('un jugador sin más roles no puede confirmar el plantel', async () => {
-    mockearDb({ perfilId: 'perfil-jug', rolesEnEquipo: ['player'] });
+  it('quien no integra el equipo no puede confirmar el plantel', async () => {
+    mockearDb({ perfilId: 'perfil-jug', rolesEnEquipo: [] });
     const { confirmarPlantel } = await import('./confirmarPlantel');
 
     await expect(

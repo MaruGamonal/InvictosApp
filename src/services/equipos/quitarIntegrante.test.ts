@@ -83,10 +83,38 @@ describe('quitarIntegrante', () => {
     ).resolves.toEqual({ advertenciaSigueHabilitadoEnTorneo: false });
   });
 
-  it('un delegado no puede quitar a otro integrante (exclusivo del capitán)', async () => {
+  /**
+   * El delegado sí puede, desde que el equipo se gestiona entre todos:
+   * sacar a alguien quedó de Capitán y Delegado, no del capitán solo.
+   */
+  it('un delegado sí puede quitar a otro integrante', async () => {
     mockearDb({
       perfilPropioId: '33333333-3333-3333-3333-333333333333',
       rolesEnEquipo: ['delegate'],
+      capitanDelEquipo: '22222222-2222-2222-2222-222222222222',
+    });
+    const { quitarIntegrante } = await import('./quitarIntegrante');
+    await expect(
+      quitarIntegrante(
+        {
+          equipoId: '11111111-1111-1111-1111-111111111111',
+          perfilId: '77777777-7777-7777-7777-777777777777',
+        },
+        contextoCon('usuario-1'),
+      ),
+    ).resolves.toBeTruthy();
+  });
+
+  /**
+   * Un jugador no. Es lo único de la gestión diaria que no se abrió:
+   * la contracara de que sumarse sea inmediato — si cualquiera pudiera
+   * sacar a cualquiera, dos personas podrían pasarse el día
+   * sacándose la una a la otra.
+   */
+  it('un jugador no puede quitar a otro integrante', async () => {
+    mockearDb({
+      perfilPropioId: '55555555-5555-5555-5555-555555555555',
+      rolesEnEquipo: ['player'],
     });
     const { quitarIntegrante } = await import('./quitarIntegrante');
     await expect(

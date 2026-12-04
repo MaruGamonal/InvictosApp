@@ -90,10 +90,10 @@ describe('obtenerGestionEquipo', () => {
     });
   });
 
-  it('sin ser capitán ni delegado, SIN_PERMISO', async () => {
+  it('sin integrar el equipo, SIN_PERMISO', async () => {
     mockearDb({
       perfilId: '21111111-1111-1111-1111-111111111111',
-      rolesEnEquipo: ['player'],
+      rolesEnEquipo: [],
     });
     const { obtenerGestionEquipo } = await import('./obtenerGestionEquipo');
 

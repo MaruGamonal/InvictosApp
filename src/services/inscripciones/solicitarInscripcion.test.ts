@@ -230,8 +230,8 @@ describe('solicitarInscripcion', () => {
     expect(resultado.advertenciaMultiplesDivisiones).toBe(false);
   });
 
-  it('un jugador sin más roles no puede inscribir al equipo', async () => {
-    mockearDb({ perfilId: 'perfil-1', rolesEnEquipo: ['player'] });
+  it('quien no integra el equipo no puede inscribirlo', async () => {
+    mockearDb({ perfilId: 'perfil-1', rolesEnEquipo: [] });
     const { solicitarInscripcion } = await import('./solicitarInscripcion');
     await expect(
       solicitarInscripcion({ torneoId: TORNEO, equipoId: EQUIPO }, contextoCon('usuario-1')),

@@ -140,10 +140,10 @@ describe('resolverSolicitudIngreso', () => {
     ).rejects.toMatchObject({ codigo: 'NO_ENCONTRADO' });
   });
 
-  it('un jugador sin más roles no puede resolver solicitudes', async () => {
+  it('quien no integra el equipo no puede resolver solicitudes', async () => {
     mockearDb({
       perfilPropioId: '55555555-5555-5555-5555-555555555555',
-      rolesEnEquipo: ['player'],
+      rolesEnEquipo: [],
     });
     const { resolverSolicitudIngreso } = await import('./resolverSolicitudIngreso');
     await expect(

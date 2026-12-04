@@ -192,8 +192,8 @@ describe('invitarIntegrante', () => {
     expect(resultado.vinculos).toEqual([{ rol: 'player', estado: 'active' }]);
   });
 
-  it('un integrante con rol coach y nada más no puede invitar (SIN_PERMISO)', async () => {
-    mockearDb({ perfilPropioId: '44444444-4444-4444-4444-444444444444', rolesEnEquipo: ['coach'] });
+  it('quien no integra el equipo no puede invitar (SIN_PERMISO)', async () => {
+    mockearDb({ perfilPropioId: '44444444-4444-4444-4444-444444444444', rolesEnEquipo: [] });
     const { invitarIntegrante } = await import('./invitarIntegrante');
 
     await expect(
