@@ -6,7 +6,7 @@ import { Badge } from '@/components/Badge';
 import { EstadoVacio } from '@/components/EstadoVacio';
 import { CompartirBoton } from '@/components/CompartirBoton';
 import { BotonSeguir } from '@/components/BotonSeguir';
-import { BotonPedirSumarme } from '@/components/BotonPedirSumarme';
+import { BotonSumarme } from '@/components/BotonSumarme';
 import { EnlaceGestionarEquipo } from '@/components/EnlaceGestionarEquipo';
 import { FilaPartido } from '@/components/FilaPartido';
 import { NavInferior } from '@/components/NavInferior';
@@ -139,7 +139,7 @@ export default async function PaginaEquipoPublico({ params }: { params: Promise<
             mostrarCantidad={false}
             deshabilitado={estaArchivado}
           />
-          <BotonPedirSumarme equipoId={id} deshabilitado={estaArchivado} />
+          <BotonSumarme equipoId={id} deshabilitado={estaArchivado} />
           <CompartirBoton titulo={equipo.nombre} url={`${urlDelSitio}/equipo/${id}`} />
         </div>
         {/*

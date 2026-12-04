@@ -6,7 +6,8 @@ import { validarEntrada } from '@/lib/validacion';
 import { notificar } from '@/services/notificaciones/notificar';
 import { obtenerRolesEnEquipo } from '@/lib/permisos';
 import { verificarCuentaConfirmada } from '@/lib/cuentaConfirmada';
-import { upsertVinculo } from './_vinculo';
+import { invalidarCacheEquipo } from '@/lib/cache';
+import { seguirEquipoAutomaticamente, upsertVinculo } from './_vinculo';
 
 /**
  * UC-53 — Sumarse a un equipo: el camino inverso a `invitarIntegrante`.
@@ -94,7 +95,28 @@ export const solicitarIngreso: Servicio<SolicitarIngresoInput, { estado: 'active
       estadoSiSinContraparte: 'active',
     });
 
+    /**
+     * Entrar al plantel trae dos cosas más, y las dos vivían en
+     * `resolverSolicitudIngreso` porque era ahí donde alguien pasaba a
+     * `active`. Al volver inmediato sumarse, el momento se mudó acá y
+     * ellas tienen que venir: seguir al equipo (D-85, D-86) y tirar la
+     * ficha cacheada.
+     *
+     * Reportado en vivo: sin invalidar la caché, quien se sumaba no
+     * aparecía en el plantel. Y el síntoma no se parece a la causa —la
+     * pantalla ofrece "Dejar equipo", porque eso se calcula con la
+     * sesión real, pero la lista de integrantes es la versión vieja—,
+     * así que parece que sumarse no funcionó cuando sí funcionó.
+     */
+    if (estadoResultante === 'active') {
+      await seguirEquipoAutomaticamente(cliente, contexto.usuarioId, datos.equipoId);
+    }
+
     await cliente.query('COMMIT');
+
+    if (estadoResultante === 'active') {
+      invalidarCacheEquipo(datos.equipoId);
+    }
 
     // `upsertVinculo` no revive un `removed` por una solicitud: el
     // capitán ya decidió, y acá se traduce a un rechazo con motivo en

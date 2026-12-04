@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAvisos } from './avisos/Avisos';
 import styles from './BotonSeguir.module.css';
 
-export interface BotonPedirSumarmeProps {
+export interface BotonSumarmeProps {
   equipoId: string;
   /**
    * Un equipo archivado ya no recibe pedidos para sumarse. El botón
@@ -28,10 +28,7 @@ export interface BotonPedirSumarmeProps {
  * solicitudes que quedaron sin responder de antes del cambio: esas
  * filas existen y la persona tiene que poder retirarlas. Para una
  * solicitud nueva ya no hay forma de llegar a ese estado.
- *
- * El archivo conserva el nombre viejo para no chocar con otros cambios
- * en curso sobre la ficha del equipo; lo que describe hoy es el de
- * arriba.
+
  *
  * La ficha es pública y cacheada por evento (D-04b): nace visible para
  * cualquiera, con la sesión real recién se sabe si quien mira ya tiene
@@ -55,7 +52,7 @@ type Estado =
   | { paso: 'ya-soy-miembro' }
   | { paso: 'error'; mensaje: string };
 
-export function BotonPedirSumarme({ equipoId, deshabilitado = false }: BotonPedirSumarmeProps) {
+export function BotonSumarme({ equipoId, deshabilitado = false }: BotonSumarmeProps) {
   const router = useRouter();
   const avisos = useAvisos();
   const [estado, setEstado] = useState<Estado>({ paso: 'inicial' });

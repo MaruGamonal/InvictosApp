@@ -8,11 +8,14 @@ const contextoCon = (usuarioId: string | null): Contexto => ({
 });
 
 const notificarMock = vi.fn(async () => {});
+const invalidarCacheEquipoMock = vi.fn();
 
 beforeEach(() => {
   vi.resetModules();
   notificarMock.mockClear();
+  invalidarCacheEquipoMock.mockClear();
   vi.doMock('@/services/notificaciones/notificar', () => ({ notificar: notificarMock }));
+  vi.doMock('@/lib/cache', () => ({ invalidarCacheEquipo: invalidarCacheEquipoMock }));
 });
 
 function mockearDb(opciones: {
@@ -23,6 +26,7 @@ function mockearDb(opciones: {
   gestores?: Array<{ perfil_id: string; usuario_id: string | null }>;
   cuentaConfirmada?: boolean;
 }) {
+  const consultasDelCliente: { texto: string; valores: unknown[] }[] = [];
   vi.doMock('@/lib/supabase/admin', () => ({
     obtenerClienteAdmin: () => ({ auth: { signInWithOtp: vi.fn(async () => ({ error: null })) } }),
   }));
@@ -51,7 +55,8 @@ function mockearDb(opciones: {
         return { rows: [] };
       },
       connect: async () => ({
-        query: async (texto: string) => {
+        query: async (texto: string, valores: unknown[] = []) => {
+          consultasDelCliente.push({ texto: texto.trim(), valores });
           if (texto.trim().startsWith('SELECT estado_vinculo')) {
             return {
               rows: opciones.estadoVinculoExistente
@@ -65,6 +70,7 @@ function mockearDb(opciones: {
       }),
     }),
   }));
+  return consultasDelCliente;
 }
 
 describe('solicitarIngreso', () => {
@@ -226,5 +232,61 @@ describe('solicitarIngreso después de que el capitán te dio de baja', () => {
     );
 
     expect(resultado).toEqual({ estado: 'active' });
+  });
+});
+
+/**
+ * Entrar al plantel trae dos cosas más, que vivían en
+ * `resolverSolicitudIngreso` porque era ahí donde alguien pasaba a
+ * `active`. Al volverse inmediato sumarse, el momento se mudó y ellas
+ * tenían que venir.
+ */
+describe('solicitarIngreso y lo que arrastra entrar al plantel', () => {
+  /**
+   * Reportado en vivo: quien se sumaba no aparecía en el plantel. El
+   * síntoma no se parece a la causa —la ficha ofrecía "Dejar equipo",
+   * porque eso se calcula con la sesión real, pero la lista de
+   * integrantes era la versión cacheada—, así que parecía que sumarse
+   * no había funcionado cuando sí.
+   */
+  it('tira la ficha cacheada del equipo', async () => {
+    mockearDb({ estadoEquipo: 'active', perfilId: '21111111-1111-1111-1111-111111111111' });
+    const { solicitarIngreso } = await import('./solicitarIngreso');
+    await solicitarIngreso(
+      { equipoId: '11111111-1111-1111-1111-111111111111' },
+      contextoCon('usuario-1'),
+    );
+    expect(invalidarCacheEquipoMock).toHaveBeenCalledWith('11111111-1111-1111-1111-111111111111');
+  });
+
+  /** Entrar al plantel es seguir al equipo (D-85, D-86). */
+  it('sigue al equipo automáticamente', async () => {
+    const consultas = mockearDb({
+      estadoEquipo: 'active',
+      perfilId: '21111111-1111-1111-1111-111111111111',
+    });
+    const { solicitarIngreso } = await import('./solicitarIngreso');
+    await solicitarIngreso(
+      { equipoId: '11111111-1111-1111-1111-111111111111' },
+      contextoCon('usuario-1'),
+    );
+    const seguimiento = consultas.find((c) => c.texto.includes('INSERT INTO seguimiento'));
+    expect(seguimiento?.valores).toEqual(['usuario-1', '11111111-1111-1111-1111-111111111111']);
+  });
+
+  /** A quien no entró no hay ficha que tirar ni equipo que seguir. */
+  it('no hace ninguna de las dos si el capitán lo había dado de baja', async () => {
+    const consultas = mockearDb({
+      estadoEquipo: 'active',
+      perfilId: '21111111-1111-1111-1111-111111111111',
+      estadoVinculoExistente: 'removed',
+    });
+    const { solicitarIngreso } = await import('./solicitarIngreso');
+    await solicitarIngreso(
+      { equipoId: '11111111-1111-1111-1111-111111111111' },
+      contextoCon('usuario-1'),
+    ).catch(() => {});
+    expect(invalidarCacheEquipoMock).not.toHaveBeenCalled();
+    expect(consultas.find((c) => c.texto.includes('INSERT INTO seguimiento'))).toBeUndefined();
   });
 });

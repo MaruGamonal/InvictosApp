@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
-import { BotonPedirSumarme } from './BotonPedirSumarme';
+import { BotonSumarme } from './BotonSumarme';
 import { ProveedorAvisos } from './avisos/Avisos';
 
 const push = vi.fn();
@@ -23,7 +23,7 @@ function fetchCon(
   );
 }
 
-describe('BotonPedirSumarme', () => {
+describe('BotonSumarme', () => {
   afterEach(() => {
     cleanup();
     push.mockClear();
@@ -42,7 +42,7 @@ describe('BotonPedirSumarme', () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
     vi.stubGlobal('fetch', fetchMock);
 
-    const { getByRole, queryByRole } = render(<BotonPedirSumarme equipoId="e-1" />);
+    const { getByRole, queryByRole } = render(<BotonSumarme equipoId="e-1" />);
     fireEvent.click(getByRole('button', { name: 'Sumarme al equipo' }));
 
     await waitFor(() => expect(queryByRole('button', { name: 'Sumarme al equipo' })).toBeNull());
@@ -62,7 +62,7 @@ describe('BotonPedirSumarme', () => {
   it('con una solicitud pendiente, al cargar ya ofrece retirarla', async () => {
     vi.stubGlobal('fetch', fetchCon({ roles: [], solicitudPendiente: true }));
 
-    const { findByRole } = render(<BotonPedirSumarme equipoId="e-1" />);
+    const { findByRole } = render(<BotonSumarme equipoId="e-1" />);
     expect(await findByRole('button', { name: 'Retirar la solicitud' })).toBeTruthy();
   });
 
@@ -70,7 +70,7 @@ describe('BotonPedirSumarme', () => {
     const fetchMock = fetchCon({ roles: [], solicitudPendiente: true });
     vi.stubGlobal('fetch', fetchMock);
 
-    const { findByRole, getByRole } = render(<BotonPedirSumarme equipoId="e-1" />);
+    const { findByRole, getByRole } = render(<BotonSumarme equipoId="e-1" />);
     fireEvent.click(await findByRole('button', { name: 'Retirar la solicitud' }));
 
     await waitFor(() =>
@@ -95,7 +95,7 @@ describe('BotonPedirSumarme', () => {
       ),
     );
 
-    const { findByRole, getByText } = render(<BotonPedirSumarme equipoId="e-1" />);
+    const { findByRole, getByText } = render(<BotonSumarme equipoId="e-1" />);
     fireEvent.click(await findByRole('button', { name: 'Retirar la solicitud' }));
 
     await waitFor(() => expect(getByText('No encontramos la solicitud.')).toBeTruthy());
@@ -105,7 +105,7 @@ describe('BotonPedirSumarme', () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) });
     vi.stubGlobal('fetch', fetchMock);
 
-    const { getByRole } = render(<BotonPedirSumarme equipoId="e-1" />);
+    const { getByRole } = render(<BotonSumarme equipoId="e-1" />);
     fireEvent.click(getByRole('button', { name: 'Sumarme al equipo' }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/ingresar'));
@@ -119,7 +119,7 @@ describe('BotonPedirSumarme', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    const { queryByRole } = render(<BotonPedirSumarme equipoId="e-1" />);
+    const { queryByRole } = render(<BotonSumarme equipoId="e-1" />);
 
     await waitFor(() => expect(queryByRole('button')).toBeNull());
     expect(fetchMock).toHaveBeenCalledWith('/api/equipos/mi-rol?equipoId=e-1');
@@ -133,7 +133,7 @@ describe('BotonPedirSumarme', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    const { getByRole, getByText } = render(<BotonPedirSumarme equipoId="e-1" />);
+    const { getByRole, getByText } = render(<BotonSumarme equipoId="e-1" />);
     fireEvent.click(getByRole('button', { name: 'Sumarme al equipo' }));
 
     await waitFor(() => expect(getByText('Ya sos parte de este equipo.')).toBeTruthy());
@@ -158,7 +158,7 @@ describe('BotonPedirSumarme', () => {
 
     const { getByRole, getByText } = render(
       <ProveedorAvisos>
-        <BotonPedirSumarme equipoId="e-1" />
+        <BotonSumarme equipoId="e-1" />
       </ProveedorAvisos>,
     );
     fireEvent.click(getByRole('button', { name: 'Sumarme al equipo' }));

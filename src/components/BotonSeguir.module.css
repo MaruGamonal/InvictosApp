@@ -42,7 +42,7 @@
   border-color: var(--acento);
 }
 
-/* "Pedir sumarme" (`BotonPedirSumarme`): sin caja propia, para que el
+/* "Sumarme al equipo" (`BotonSumarme`): sin caja propia, para que el
    botón quede en la fila de "Seguir" y "Compartir" (ver el componente). */
 .grupoEnFila {
   display: contents;
