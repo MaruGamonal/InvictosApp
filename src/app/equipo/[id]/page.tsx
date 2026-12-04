@@ -111,7 +111,7 @@ export default async function PaginaEquipoPublico({ params }: { params: Promise<
       <header className={styles.hero}>
         <MarcaInvicta />
         <div className={styles.heroContenido}>
-          <Escudo src={equipo.escudoUrl} nombre={equipo.nombre} tamano={80} />
+          <Escudo src={equipo.escudoUrl} nombre={equipo.nombre} tamano={64} />
           <div className={styles.heroTexto}>
             <h1 className={`${styles.nombre} fuente-display`}>{equipo.nombre}</h1>
             {estaArchivado && (
@@ -119,12 +119,14 @@ export default async function PaginaEquipoPublico({ params }: { params: Promise<
                 <Badge campo="equipo.estado" valor={equipo.estado} />
               </p>
             )}
-            <p className={styles.metaLinea}>{formatearCantidadSeguidores(equipo.seguidores)}</p>
+            {/* Una sola línea: la cabecera ocupaba media pantalla en el
+                teléfono (reportado con captura). */}
             <p className={styles.metaLinea}>
               {obtenerEtiqueta('torneo.categoriaGenero', equipo.categoriaGenero).etiqueta}
               {equipo.ciudad && ` · ${equipo.ciudad.nombre}`}
               {equipo.modalidadHabitual &&
                 ` · ${obtenerEtiqueta('torneo.modalidad', equipo.modalidadHabitual).etiqueta}`}
+              {` · ${formatearCantidadSeguidores(equipo.seguidores)}`}
             </p>
           </div>
         </div>
@@ -144,13 +146,14 @@ export default async function PaginaEquipoPublico({ params }: { params: Promise<
           />
           <BotonSumarme equipoId={id} deshabilitado={estaArchivado} />
           <CompartirBoton titulo={equipo.nombre} url={`${urlDelSitio}/equipo/${id}`} />
+          {/*
+            A diferencia de las otras acciones (siempre visibles, D-04b),
+            este enlace solo tiene sentido para quien tiene vínculo con el
+            equipo: se resuelve del lado del cliente, con la sesión real.
+            Va en la misma fila para no sumarle un renglón a la cabecera.
+          */}
+          <EnlaceGestionarEquipo equipoId={id} />
         </div>
-        {/*
-          A diferencia de accionesHero (siempre visibles, D-04b), este
-          enlace solo tiene sentido para quien tiene vínculo con el
-          equipo — se resuelve del lado del cliente, con la sesión real.
-        */}
-        <EnlaceGestionarEquipo equipoId={id} />
       </header>
 
       <main className={styles.contenido}>
