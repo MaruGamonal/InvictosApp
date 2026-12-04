@@ -76,8 +76,8 @@ describe('obtenerListaDeBuenaFe', () => {
     ).rejects.toMatchObject({ codigo: 'NO_AUTENTICADO' });
   });
 
-  it('sin ser capitán ni delegado del equipo, SIN_PERMISO', async () => {
-    mockearDb({ perfilId: 'perfil-1', rolesEnEquipo: ['player'] });
+  it('sin integrar el equipo, SIN_PERMISO', async () => {
+    mockearDb({ perfilId: 'perfil-1', rolesEnEquipo: [] });
     const { obtenerListaDeBuenaFe } = await import('./obtenerListaDeBuenaFe');
     await expect(
       obtenerListaDeBuenaFe({ torneoId: TORNEO, equipoId: EQUIPO }, contextoCon('usuario-1')),

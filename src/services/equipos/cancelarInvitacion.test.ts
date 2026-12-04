@@ -67,8 +67,8 @@ describe('cancelarInvitacion', () => {
     ).rejects.toMatchObject({ codigo: 'NO_ENCONTRADO' });
   });
 
-  it('un jugador no puede cancelar invitaciones', async () => {
-    mockearDb({ perfilId: '55555555-5555-5555-5555-555555555555', rolesEnEquipo: ['player'] });
+  it('quien no integra el equipo no puede cancelar invitaciones', async () => {
+    mockearDb({ perfilId: '55555555-5555-5555-5555-555555555555', rolesEnEquipo: [] });
     const { cancelarInvitacion } = await import('./cancelarInvitacion');
     await expect(
       cancelarInvitacion(

@@ -21,8 +21,10 @@ import { invalidarCacheEquipo } from '@/lib/cache';
  *
  * Autodarse de baja es del Jugador o DT sobre sí mismo (`06`, D-87):
  * inmediato y sin intervención del capitán. Quitar a **otra** persona es
- * exclusivo del Capitán (`10`, 4.3) — el Delegado no reconfigura el
- * plantel de otro.
+ * de Capitán o Delegado: es lo único de la gestión diaria que no se
+ * abrió a todo el plantel, porque es la contracara de que sumarse sea
+ * inmediato — si cualquiera pudiera sacar a cualquiera, dos personas
+ * podrían pasarse el día sacándose la una a la otra.
  *
  * Dos validaciones, ninguna es una confirmación: el Capitán no puede
  * irse sin designar reemplazo (`CAPITAN_SIN_REEMPLAZO`), y quien está
@@ -57,7 +59,7 @@ export const quitarIntegrante: Servicio<QuitarIntegranteInput, QuitarIntegranteR
 
   const esBajaPropia = perfilPropioId !== null && perfilPropioId === datos.perfilId;
   if (!esBajaPropia) {
-    await verificarPermisoEquipo(contexto, perfilPropioId, datos.equipoId, 'accion_de_capitan');
+    await verificarPermisoEquipo(contexto, perfilPropioId, datos.equipoId, 'quitar_integrante');
   }
 
   await verificarPuedeDejarEquipo(datos.equipoId, datos.perfilId);
