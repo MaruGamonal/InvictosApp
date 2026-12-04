@@ -44,6 +44,24 @@ export function PanelListaDeBuenaFe({
           .map((i) => i.perfilId),
       ),
   );
+  /**
+   * El número de camiseta por perfil, como texto porque el campo puede
+   * estar a medio escribir —y un `''` no es un `0`—. Arranca con lo que
+   * haya quedado de una confirmación anterior.
+   *
+   * **Por qué hacía falta.** La columna existe desde el esquema
+   * original, `confirmarPlantel` la acepta y dos pantallas la muestran,
+   * pero ninguna la pedía nunca: era dato muerto, siempre nulo. Y el
+   * número es con lo que trabaja el árbitro — en la planilla anota "el
+   * 7", no "Martínez".
+   */
+  const [numeros, setNumeros] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      integrantes
+        .filter((i) => i.numeroCamiseta !== null)
+        .map((i) => [i.perfilId, String(i.numeroCamiseta)]),
+    ),
+  );
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resultado, setResultado] = useState<{
@@ -85,7 +103,18 @@ export function PanelListaDeBuenaFe({
           equipoId,
           integrantes: integrantes
             .filter((i) => seleccionados.has(i.perfilId))
-            .map((i) => ({ perfilId: i.perfilId, rolEnTorneo: inferirRolEnTorneo(i.rolesEquipo) })),
+            .map((i) => {
+              const numero = Number(numeros[i.perfilId]);
+              return {
+                perfilId: i.perfilId,
+                rolEnTorneo: inferirRolEnTorneo(i.rolesEquipo),
+                // Sólo si es un número usable: el esquema pide un
+                // entero positivo, y mandar `0` o `NaN` por un campo
+                // vacío sería un rechazo del servidor por algo que la
+                // persona no escribió.
+                ...(Number.isInteger(numero) && numero > 0 ? { numeroCamiseta: numero } : {}),
+              };
+            }),
         }),
       });
       const cuerpo = await respuesta.json();
@@ -153,6 +182,27 @@ export function PanelListaDeBuenaFe({
                 checked={seleccionado && !bloqueado}
                 disabled={bloqueado || enviando}
                 onChange={() => alternar(integrante.perfilId)}
+              />
+              {/* Antes del escudo: en la planilla el número va primero,
+                  y buscar por número es lo que hace el árbitro. */}
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                className={styles.numeroCamiseta}
+                placeholder="#"
+                aria-label={`Número de camiseta de ${integrante.nombreVisible}`}
+                value={numeros[integrante.perfilId] ?? ''}
+                disabled={bloqueado || enviando}
+                onChange={(evento) =>
+                  setNumeros((actuales) => ({
+                    ...actuales,
+                    [integrante.perfilId]: evento.target.value,
+                  }))
+                }
+                // Dentro de un `<label>`: sin esto, escribir en el campo
+                // alterna el checkbox de la fila.
+                onClick={(evento) => evento.preventDefault()}
               />
               <Escudo src={null} nombre={integrante.nombreVisible} tamano={32} />
               <div className={styles.datosIntegrante}>

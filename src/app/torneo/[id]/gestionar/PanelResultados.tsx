@@ -9,10 +9,23 @@ import { GOLES_MAXIMOS_POR_EQUIPO } from '@/lib/marcador';
 import { descuadreDeGoles, textoDelDescuadre } from './_sumaDeGoles';
 import styles from './pagina.module.css';
 
+/**
+ * Cómo se nombra a alguien al acreditarle un gol o una tarjeta: el
+ * número primero, porque quien carga viene leyendo la planilla del
+ * árbitro y ahí el dato es "el 7", no el apellido. Sin número, el
+ * nombre solo.
+ */
+function conNumero(persona: { numeroCamiseta: number | null; nombreVisible: string }): string {
+  return persona.numeroCamiseta === null
+    ? persona.nombreVisible
+    : `${persona.numeroCamiseta} · ${persona.nombreVisible}`;
+}
+
 export interface IntegranteElegible {
   perfilId: string;
   nombreVisible: string;
   rolEnTorneo: 'player' | 'coach';
+  numeroCamiseta: number | null;
 }
 
 export interface PartidoResultado {
@@ -324,7 +337,7 @@ export function PanelResultados({ partidos, elegiblesPorEquipo }: PanelResultado
                     <optgroup label={partido.equipoLocalNombre}>
                       {jugadoresLocal.map((persona) => (
                         <option key={persona.perfilId} value={persona.perfilId}>
-                          {persona.nombreVisible}
+                          {conNumero(persona)}
                         </option>
                       ))}
                     </optgroup>
@@ -333,7 +346,7 @@ export function PanelResultados({ partidos, elegiblesPorEquipo }: PanelResultado
                     <optgroup label={partido.equipoVisitanteNombre}>
                       {jugadoresVisitante.map((persona) => (
                         <option key={persona.perfilId} value={persona.perfilId}>
-                          {persona.nombreVisible}
+                          {conNumero(persona)}
                         </option>
                       ))}
                     </optgroup>
@@ -392,7 +405,7 @@ export function PanelResultados({ partidos, elegiblesPorEquipo }: PanelResultado
                                     key={persona.perfilId}
                                     value={`${partido.equipoLocalId}::${persona.perfilId}`}
                                   >
-                                    {persona.nombreVisible}
+                                    {conNumero(persona)}
                                     {persona.rolEnTorneo === 'coach' ? ' (DT)' : ''}
                                   </option>
                                 ))}
@@ -405,7 +418,7 @@ export function PanelResultados({ partidos, elegiblesPorEquipo }: PanelResultado
                                     key={persona.perfilId}
                                     value={`${partido.equipoVisitanteId}::${persona.perfilId}`}
                                   >
-                                    {persona.nombreVisible}
+                                    {conNumero(persona)}
                                     {persona.rolEnTorneo === 'coach' ? ' (DT)' : ''}
                                   </option>
                                 ))}

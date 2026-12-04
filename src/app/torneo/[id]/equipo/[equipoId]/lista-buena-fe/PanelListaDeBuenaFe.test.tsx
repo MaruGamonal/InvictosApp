@@ -140,3 +140,68 @@ describe('PanelListaDeBuenaFe', () => {
     await waitFor(() => expect(getByText('No se pudo.')).toBeTruthy());
   });
 });
+
+/**
+ * El número existía en el esquema desde el principio,
+ * `confirmarPlantel` lo aceptaba y dos pantallas lo mostraban — pero
+ * ninguna lo pedía, así que era siempre nulo. Es el dato con el que
+ * trabaja el árbitro.
+ */
+/**
+ * El número existía en el esquema desde el principio,
+ * `confirmarPlantel` lo aceptaba y dos pantallas lo mostraban — pero
+ * ninguna lo pedía, así que era siempre nulo. Es el dato con el que
+ * trabaja el árbitro: anota "el 7", no el apellido.
+ */
+describe('PanelListaDeBuenaFe y el número de camiseta', () => {
+  function montar() {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        ok: true,
+        data: { advertenciaMinimoNoAlcanzado: false, pendientes: [] },
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const utilidades = render(
+      <PanelListaDeBuenaFe
+        torneoId="t-1"
+        equipoId="eq-1"
+        integrantes={INTEGRANTES}
+        minJugadores={7}
+        maxJugadores={15}
+        cerrada={false}
+      />,
+    );
+    return { ...utilidades, fetchMock };
+  }
+
+  const cuerpoEnviado = (fetchMock: ReturnType<typeof vi.fn>) =>
+    JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string);
+
+  it('manda el número cargado junto con cada integrante', async () => {
+    const { getByLabelText, getByText, fetchMock } = montar();
+
+    fireEvent.change(getByLabelText('Número de camiseta de Bruno Sosa'), {
+      target: { value: '7' },
+    });
+    fireEvent.click(getByText('Confirmar lista'));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(cuerpoEnviado(fetchMock).integrantes).toContainEqual(
+      expect.objectContaining({ perfilId: 'p-1', numeroCamiseta: 7 }),
+    );
+  });
+
+  /**
+   * Un campo vacío no es un número: mandar `0` o `NaN` haría que el
+   * servidor rechace la lista entera por algo que nadie escribió.
+   */
+  it('sin número, no manda el campo', async () => {
+    const { getByText, fetchMock } = montar();
+    fireEvent.click(getByText('Confirmar lista'));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(cuerpoEnviado(fetchMock).integrantes[0]).not.toHaveProperty('numeroCamiseta');
+  });
+});
