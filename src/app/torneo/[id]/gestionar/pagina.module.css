@@ -255,6 +255,10 @@
 .formularioChico select,
 .formularioChico textarea {
   min-height: 44px;
+  /* Fondo explícito: sin él, el `select` tomaba el gris nativo del
+     navegador y no se parecía al campo de texto de arriba. */
+  background: var(--color-superficie);
+  color: var(--color-texto);
   border: 1px solid var(--borde-neutro);
   border-radius: var(--radio-campo);
   padding: 11px 12px;
@@ -627,4 +631,12 @@
   background: var(--advertencia-fondo);
   color: var(--advertencia-texto);
   font: 500 12px/1.4 var(--fuente-texto);
+}
+
+/* "Agregar un equipo a mano" va debajo de la lista de equipos: sin
+   separación, su título quedaba pegado al último equipo confirmado. */
+.panelAgregarEquipo {
+  margin-top: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--borde-neutro);
 }
