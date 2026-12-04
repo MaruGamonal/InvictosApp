@@ -110,7 +110,7 @@ export function BotonSeguir({
         type="button"
         onClick={alTocar}
         disabled={estado === 'enviando' || deshabilitado}
-        className={estado === 'siguiendo' ? styles.botonActivo : styles.boton}
+        className={estado === 'siguiendo' ? styles.botonSiguiendo : styles.boton}
       >
         {estado === 'siguiendo' ? 'Siguiendo ✓' : 'Seguir'}
       </button>

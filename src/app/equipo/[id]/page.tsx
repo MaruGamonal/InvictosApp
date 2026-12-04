@@ -61,8 +61,11 @@ async function obtenerEquipoCacheado(equipoId: string): Promise<EquipoPublico | 
     // `scoreEstado` fijo por `score` real; 'v5' sumó `torneoModalidad`/
     // `torneoCategoriaGenero`/`posicion` a cada fila de `historial`
     // (sección "Torneos en juego"); 'v6' sumó `seguidores`. Si el shape
-    // vuelve a cambiar, esto hay que volver a bumpearlo.
-    return await cachearLecturaDeEquipo('equipo-publico-v6', equipoId, () =>
+    // vuelve a cambiar, esto hay que volver a bumpearlo. 'v7' no cambió
+    // el shape: tira las fichas que quedaron sin quien se sumó mientras
+    // sumarse no invalidaba la caché (arreglado en 423f9c4, que sólo
+    // evita casos nuevos).
+    return await cachearLecturaDeEquipo('equipo-publico-v7', equipoId, () =>
       obtenerEquipoPublico({ equipoId }, CONTEXTO_PUBLICO),
     )();
   } catch (error) {

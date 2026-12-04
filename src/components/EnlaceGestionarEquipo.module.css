@@ -5,7 +5,10 @@
   justify-content: center;
   min-height: 44px;
   text-align: center;
-  margin-top: 14px;
+  /* La cabecera ya separa con 16px y el alto de 44px suma aire arriba
+     del texto: con 14px más, "Dejar equipo" quedaba suelto, lejos de
+     las acciones (reportado con captura). */
+  margin-top: -8px;
   font: 600 13px/1 var(--fuente-texto);
   color: var(--identidad-texto-secundario);
   text-decoration: underline;
