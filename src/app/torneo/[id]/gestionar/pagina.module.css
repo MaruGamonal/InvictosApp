@@ -378,6 +378,9 @@
 
 .filaEvento {
   display: flex;
+  /* El renglón se parte cuando no entra: en un teléfono, "quién" se
+     queda con una línea entera y el tipo baja con la ×. Ver abajo. */
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
@@ -389,8 +392,27 @@
   padding: 7px 8px;
   font-family: var(--fuente-texto);
   font-size: 13px;
-  flex: 1 1 0;
   min-width: 0;
+}
+
+/**
+ * Los dos desplegables no piden lo mismo. En uno va "7 · Lucía
+ * Martínez" —el número y el nombre completo, que es como el árbitro
+ * busca a la persona— y en el otro una palabra: "Gol", "Amarilla".
+ * Con `flex: 1 1 0` los dos se repartían el ancho en partes iguales y
+ * en un teléfono el nombre se cortaba a la mitad ("1 · Ramiro Díaz [ DE").
+ *
+ * La base que pide cada uno es lo que arregla eso sin un breakpoint:
+ * las dos juntas no entran en 390px, así que el renglón se parte y el
+ * nombre se lleva la línea entera; en una pantalla ancha entran las
+ * dos y vuelven a un solo renglón.
+ */
+.filaEvento select:first-of-type {
+  flex: 1 1 14rem;
+}
+
+.filaEvento select + select {
+  flex: 1 1 8rem;
 }
 
 .formularioChico button[type='submit'] {
