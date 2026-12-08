@@ -51,7 +51,7 @@ describe('idempotencia de las claves determinísticas', () => {
     expect(filas).toBe(1);
   });
 
-  it('solicitar ingreso dos veces al mismo equipo confirma la solicitud existente (T19)', async () => {
+  it('sumarse dos veces al mismo equipo no duplica el vínculo (T19)', async () => {
     const capitan = await crearUsuarioDePrueba('Capitán');
     const equipo = await crearEquipo(
       { nombre: `Equipo de prueba ${randomUUID()}`, categoriaGenero: 'mixed' },
@@ -60,9 +60,10 @@ describe('idempotencia de las claves determinísticas', () => {
     const aspirante = await crearUsuarioDePrueba('Aspirante');
 
     await solicitarIngreso({ equipoId: equipo.id }, aspirante.contexto);
-    await expect(solicitarIngreso({ equipoId: equipo.id }, aspirante.contexto)).resolves.toEqual({
-      estado: 'requested',
-    });
+    // Sumarse es inmediato: la segunda vez ya es parte del equipo.
+    await expect(
+      solicitarIngreso({ equipoId: equipo.id }, aspirante.contexto),
+    ).rejects.toMatchObject({ codigo: 'DATOS_INVALIDOS' });
 
     const filas = await contarFilas('integrante_equipo', 'equipo_id = $1 AND perfil_id = $2', [
       equipo.id,

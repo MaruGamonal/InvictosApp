@@ -100,6 +100,12 @@ export interface IntegranteElegible {
   perfilId: string;
   nombreVisible: string;
   rolEnTorneo: 'player' | 'coach';
+  /**
+   * El número con el que el árbitro lo identifica. `null` si el equipo
+   * no lo cargó en la lista de buena fe, que hasta ahora era siempre:
+   * la columna existía y ninguna pantalla la pedía.
+   */
+  numeroCamiseta: number | null;
 }
 
 /** Otra división (torneo) del mismo certamen (`06`, D-103) — para elegirla al agregar una división o al rechazar por `wrong_division`. */
@@ -375,12 +381,19 @@ export const obtenerGestionTorneo: Servicio<
     perfil_id: string;
     nombre_visible: string;
     rol_en_torneo: 'player' | 'coach';
+    numero_camiseta: number | null;
   }>(
-    `SELECT ih.equipo_id, ih.perfil_id, pd.nombre_visible, ih.rol_en_torneo
+    // Por número y después por nombre: quien carga una tarjeta viene
+    // leyendo la planilla del árbitro, donde el dato es "el 7". Quien
+    // no tiene número va al final, no al principio, que es donde lo
+    // pondría `NULLS FIRST` por defecto en orden ascendente... que de
+    // hecho no es el default, pero vale decirlo porque es el error
+    // fácil.
+    `SELECT ih.equipo_id, ih.perfil_id, pd.nombre_visible, ih.rol_en_torneo, ih.numero_camiseta
      FROM integrante_habilitado ih
      JOIN perfil_deportivo pd ON pd.id = ih.perfil_id
      WHERE ih.torneo_id = $1 AND ih.estado = 'eligible' AND ih.rol_en_torneo IN ('player', 'coach')
-     ORDER BY pd.nombre_visible ASC`,
+     ORDER BY ih.numero_camiseta ASC NULLS LAST, pd.nombre_visible ASC`,
     [datos.torneoId],
   );
   const elegiblesPorEquipo: Record<string, IntegranteElegible[]> = {};
@@ -389,6 +402,7 @@ export const obtenerGestionTorneo: Servicio<
       perfilId: fila.perfil_id,
       nombreVisible: fila.nombre_visible,
       rolEnTorneo: fila.rol_en_torneo,
+      numeroCamiseta: fila.numero_camiseta,
     });
   }
 

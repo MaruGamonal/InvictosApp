@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
-import { BotonPedirSumarme } from './BotonPedirSumarme';
+import { BotonSumarme } from './BotonSumarme';
 import { ProveedorAvisos } from './avisos/Avisos';
 
 const push = vi.fn();
@@ -23,7 +23,7 @@ function fetchCon(
   );
 }
 
-describe('BotonPedirSumarme', () => {
+describe('BotonSumarme', () => {
   afterEach(() => {
     cleanup();
     push.mockClear();
@@ -31,22 +31,23 @@ describe('BotonPedirSumarme', () => {
     vi.unstubAllGlobals();
   });
 
-  it('al tocar manda equipoId, y después ofrece retirar la solicitud', async () => {
+  /**
+   * Sumarse es inmediato: al volver ya se es parte del plantel, así que
+   * el botón desaparece —igual que para cualquier integrante— y la
+   * ficha se recarga para mostrar a la persona en la lista. Antes de
+   * esto quedaba un "Solicitud enviada ✓" esperando a que el capitán
+   * respondiera, y muchos no respondían nunca.
+   */
+  it('al tocar manda equipoId, suma en el acto y saca el botón', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
     vi.stubGlobal('fetch', fetchMock);
 
-    const { getByRole, getByText, queryByRole } = render(<BotonPedirSumarme equipoId="e-1" />);
-    fireEvent.click(getByRole('button', { name: 'Pedir sumarme' }));
+    const { getByRole, queryByRole } = render(<BotonSumarme equipoId="e-1" />);
+    fireEvent.click(getByRole('button', { name: 'Sumarme al equipo' }));
 
-    // Hubo dos extremos: un botón deshabilitado "Solicitud enviada ✓"
-    // sin forma de echarse atrás, y después "Retirar la solicitud" como
-    // botón relleno de acento —el más llamativo de la cabecera para
-    // deshacer—. Ahora: el estado a la vista y retirar como enlace.
-    await waitFor(() => expect(getByRole('button', { name: 'Retirar la solicitud' })).toBeTruthy());
-    expect(getByRole('button', { name: 'Retirar la solicitud' })).not.toBeDisabled();
-    expect(getByRole('status').textContent).toBe('Solicitud enviada ✓');
-    expect(queryByRole('button', { name: 'Pedir sumarme' })).toBeNull();
-    expect(getByText(/falta que te respondan/)).toBeTruthy();
+    await waitFor(() => expect(queryByRole('button', { name: 'Sumarme al equipo' })).toBeNull());
+    expect(queryByRole('button', { name: 'Retirar la solicitud' })).toBeNull();
+    expect(refresh).toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/solicitar-ingreso',
       expect.objectContaining({ method: 'POST', body: JSON.stringify({ equipoId: 'e-1' }) }),
@@ -55,20 +56,21 @@ describe('BotonPedirSumarme', () => {
 
   /**
    * El pedido sobrevivía a la recarga pero la pantalla no: volvía a
-   * ofrecer "Pedir sumarme" como si no se hubiera pedido nada.
+   * ofrecer sumarse como si no se hubiera pedido nada. Sigue cubierto
+   * por las solicitudes que quedaron sin responder de antes del cambio.
    */
   it('con una solicitud pendiente, al cargar ya ofrece retirarla', async () => {
     vi.stubGlobal('fetch', fetchCon({ roles: [], solicitudPendiente: true }));
 
-    const { findByRole } = render(<BotonPedirSumarme equipoId="e-1" />);
+    const { findByRole } = render(<BotonSumarme equipoId="e-1" />);
     expect(await findByRole('button', { name: 'Retirar la solicitud' })).toBeTruthy();
   });
 
-  it('retirar la solicitud la cancela y vuelve a ofrecer pedir sumarse', async () => {
+  it('retirar una solicitud vieja la cancela y vuelve a ofrecer sumarse', async () => {
     const fetchMock = fetchCon({ roles: [], solicitudPendiente: true });
     vi.stubGlobal('fetch', fetchMock);
 
-    const { findByRole, getByRole } = render(<BotonPedirSumarme equipoId="e-1" />);
+    const { findByRole, getByRole } = render(<BotonSumarme equipoId="e-1" />);
     fireEvent.click(await findByRole('button', { name: 'Retirar la solicitud' }));
 
     await waitFor(() =>
@@ -77,7 +79,7 @@ describe('BotonPedirSumarme', () => {
         expect.objectContaining({ method: 'POST', body: JSON.stringify({ equipoId: 'e-1' }) }),
       ),
     );
-    await waitFor(() => expect(getByRole('button', { name: 'Pedir sumarme' })).toBeTruthy());
+    await waitFor(() => expect(getByRole('button', { name: 'Sumarme al equipo' })).toBeTruthy());
   });
 
   it('si retirar falla, lo dice y deja la solicitud como estaba', async () => {
@@ -93,7 +95,7 @@ describe('BotonPedirSumarme', () => {
       ),
     );
 
-    const { findByRole, getByText } = render(<BotonPedirSumarme equipoId="e-1" />);
+    const { findByRole, getByText } = render(<BotonSumarme equipoId="e-1" />);
     fireEvent.click(await findByRole('button', { name: 'Retirar la solicitud' }));
 
     await waitFor(() => expect(getByText('No encontramos la solicitud.')).toBeTruthy());
@@ -103,8 +105,8 @@ describe('BotonPedirSumarme', () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) });
     vi.stubGlobal('fetch', fetchMock);
 
-    const { getByRole } = render(<BotonPedirSumarme equipoId="e-1" />);
-    fireEvent.click(getByRole('button', { name: 'Pedir sumarme' }));
+    const { getByRole } = render(<BotonSumarme equipoId="e-1" />);
+    fireEvent.click(getByRole('button', { name: 'Sumarme al equipo' }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/ingresar?accion=sumarme&equipoId=e-1'));
   });
@@ -150,7 +152,7 @@ describe('BotonPedirSumarme', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    const { queryByRole } = render(<BotonPedirSumarme equipoId="e-1" />);
+    const { queryByRole } = render(<BotonSumarme equipoId="e-1" />);
 
     await waitFor(() => expect(queryByRole('button')).toBeNull());
     expect(fetchMock).toHaveBeenCalledWith('/api/equipos/mi-rol?equipoId=e-1');
@@ -164,11 +166,11 @@ describe('BotonPedirSumarme', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    const { getByRole, getByText } = render(<BotonPedirSumarme equipoId="e-1" />);
-    fireEvent.click(getByRole('button', { name: 'Pedir sumarme' }));
+    const { getByRole, getByText } = render(<BotonSumarme equipoId="e-1" />);
+    fireEvent.click(getByRole('button', { name: 'Sumarme al equipo' }));
 
     await waitFor(() => expect(getByText('Ya sos parte de este equipo.')).toBeTruthy());
-    expect(getByRole('button', { name: 'Pedir sumarme' })).not.toBeDisabled();
+    expect(getByRole('button', { name: 'Sumarme al equipo' })).not.toBeDisabled();
   });
 
   /**
@@ -189,13 +191,13 @@ describe('BotonPedirSumarme', () => {
 
     const { getByRole, getByText } = render(
       <ProveedorAvisos>
-        <BotonPedirSumarme equipoId="e-1" />
+        <BotonSumarme equipoId="e-1" />
       </ProveedorAvisos>,
     );
-    fireEvent.click(getByRole('button', { name: 'Pedir sumarme' }));
+    fireEvent.click(getByRole('button', { name: 'Sumarme al equipo' }));
 
     await waitFor(() => expect(getByText(/Confirmá tu cuenta/)).toBeTruthy());
-    expect(getByRole('button', { name: 'Pedir sumarme' })).toBeTruthy();
+    expect(getByRole('button', { name: 'Sumarme al equipo' })).toBeTruthy();
     expect(getByRole('button', { name: 'Reenviar enlace' })).toBeTruthy();
   });
 });

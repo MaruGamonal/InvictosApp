@@ -119,7 +119,18 @@ export function PanelAgregarEquipo({ torneoId, habilitado }: PanelAgregarEquipoP
   if (!habilitado) return null;
 
   return (
-    <div className={styles.formularioChico}>
+    // Un `<form>` y un botón `submit`: el botón era `type="button"` y no
+    // le tocaba el estilo de `.formularioChico button[type='submit']`,
+    // así que se veía el gris nativo del navegador, de 20px de alto
+    // (reportado con captura). Y de paso Enter crea el equipo.
+    <form
+      className={`${styles.formularioChico} ${styles.panelAgregarEquipo}`}
+      onSubmit={(evento) => {
+        evento.preventDefault();
+        if (buscado.length === 0) return;
+        void agregar({ nombre: buscado, categoriaGenero }, buscado);
+      }}
+    >
       <span className={styles.tituloSeccion}>Agregar un equipo a mano</span>
       <p className={styles.avisoChico}>
         Para los equipos que todavía no están en la aplicación. Queda inscripto directamente, sin
@@ -132,7 +143,7 @@ export function PanelAgregarEquipo({ torneoId, habilitado }: PanelAgregarEquipoP
           type="text"
           value={nombre}
           onChange={(evento) => setNombre(evento.target.value)}
-          placeholder="Defemi Bordo"
+          placeholder="Ej.: Deportivo Norte"
           disabled={enviando}
         />
       </label>
@@ -181,8 +192,7 @@ export function PanelAgregarEquipo({ torneoId, habilitado }: PanelAgregarEquipoP
       </label>
 
       <button
-        type="button"
-        onClick={() => agregar({ nombre: buscado, categoriaGenero }, buscado)}
+        type="submit"
         disabled={enviando || buscado.length === 0}
         aria-describedby={buscado.length === 0 ? 'motivo-agregar-equipo' : undefined}
       >
@@ -192,6 +202,6 @@ export function PanelAgregarEquipo({ torneoId, habilitado }: PanelAgregarEquipoP
         id="motivo-agregar-equipo"
         motivo={buscado.length === 0 ? 'Escribí el nombre del equipo.' : null}
       />
-    </div>
+    </form>
   );
 }

@@ -145,7 +145,14 @@ describe('PanelResultados', () => {
       <PanelResultados
         partidos={[PARTIDO]}
         elegiblesPorEquipo={{
-          'equipo-local': [{ perfilId: 'perfil-1', nombreVisible: 'Juan', rolEnTorneo: 'player' }],
+          'equipo-local': [
+            {
+              perfilId: 'perfil-1',
+              nombreVisible: 'Juan',
+              rolEnTorneo: 'player',
+              numeroCamiseta: null,
+            },
+          ],
         }}
       />,
     );
@@ -171,7 +178,12 @@ describe('PanelResultados', () => {
         partidos={[PARTIDO]}
         elegiblesPorEquipo={{
           'equipo-local': [
-            { perfilId: 'perfil-dt', nombreVisible: 'DT Pedro', rolEnTorneo: 'coach' },
+            {
+              perfilId: 'perfil-dt',
+              nombreVisible: 'DT Pedro',
+              rolEnTorneo: 'coach',
+              numeroCamiseta: null,
+            },
           ],
         }}
       />,
@@ -187,7 +199,14 @@ describe('PanelResultados', () => {
       <PanelResultados
         partidos={[PARTIDO]}
         elegiblesPorEquipo={{
-          'equipo-local': [{ perfilId: 'perfil-1', nombreVisible: 'Juan', rolEnTorneo: 'player' }],
+          'equipo-local': [
+            {
+              perfilId: 'perfil-1',
+              nombreVisible: 'Juan',
+              rolEnTorneo: 'player',
+              numeroCamiseta: null,
+            },
+          ],
         }}
       />,
     );
@@ -213,7 +232,12 @@ describe('PanelResultados', () => {
         partidos={[PARTIDO]}
         elegiblesPorEquipo={{
           'equipo-local': [
-            { perfilId: 'perfil-dt', nombreVisible: 'DT Pedro', rolEnTorneo: 'coach' },
+            {
+              perfilId: 'perfil-dt',
+              nombreVisible: 'DT Pedro',
+              rolEnTorneo: 'coach',
+              numeroCamiseta: null,
+            },
           ],
         }}
       />,
@@ -347,7 +371,12 @@ describe('PanelResultados: la suma de goles (UC-34)', () => {
           partidos={[PARTIDO]}
           elegiblesPorEquipo={{
             'equipo-local': [
-              { perfilId: 'perfil-1', nombreVisible: 'Juan', rolEnTorneo: 'player' },
+              {
+                perfilId: 'perfil-1',
+                nombreVisible: 'Juan',
+                rolEnTorneo: 'player',
+                numeroCamiseta: null,
+              },
             ],
           }}
         />,
@@ -398,12 +427,54 @@ describe('PanelResultados: la suma de goles (UC-34)', () => {
       <PanelResultados
         partidos={[PARTIDO]}
         elegiblesPorEquipo={{
-          'equipo-local': [{ perfilId: 'perfil-1', nombreVisible: 'Juan', rolEnTorneo: 'player' }],
+          'equipo-local': [
+            {
+              perfilId: 'perfil-1',
+              nombreVisible: 'Juan',
+              rolEnTorneo: 'player',
+              numeroCamiseta: null,
+            },
+          ],
         }}
       />,
     );
     fireEvent.change(getByLabelText('Goles de Los Pibes'), { target: { value: '3' } });
     fireEvent.change(getByLabelText('Goles de Racing del Barrio'), { target: { value: '0' } });
     expect(queryByRole('status')).toBeNull();
+  });
+});
+
+/**
+ * El árbitro anota "el 7", no "Martínez". Quien carga el resultado
+ * viene leyendo esa planilla, así que la lista tiene que ofrecer el
+ * número.
+ */
+/**
+ * El árbitro anota "el 7", no "Martínez". Quien carga el resultado
+ * viene leyendo esa planilla, así que la lista tiene que ofrecer el
+ * número.
+ */
+describe('PanelResultados con números de camiseta', () => {
+  const conElegible = (numeroCamiseta: number | null, nombreVisible: string) =>
+    render(
+      <PanelResultados
+        partidos={[PARTIDO]}
+        elegiblesPorEquipo={{
+          'equipo-local': [
+            { perfilId: 'p-1', nombreVisible, rolEnTorneo: 'player', numeroCamiseta },
+          ],
+        }}
+      />,
+    );
+
+  it('nombra a cada persona con su número adelante', () => {
+    const { getByText } = conElegible(7, 'Lucía Martínez');
+    expect(getByText('7 · Lucía Martínez')).toBeTruthy();
+  });
+
+  /** Sin número cargado, el nombre solo: no inventa un "null ·". */
+  it('sin número, muestra sólo el nombre', () => {
+    const { getByText } = conElegible(null, 'Ana Quiroga');
+    expect(getByText('Ana Quiroga')).toBeTruthy();
   });
 });

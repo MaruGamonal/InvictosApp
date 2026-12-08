@@ -8,6 +8,7 @@
 export const TIPOS_NOTIFICACION = [
   'team_invitation',
   'team_join_requested',
+  'team_member_joined',
   'team_join_resolved',
   'registration_received',
   'registration_resolved',

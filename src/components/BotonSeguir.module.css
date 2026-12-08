@@ -42,7 +42,15 @@
   border-color: var(--acento);
 }
 
-/* "Pedir sumarme" (`BotonPedirSumarme`): sin caja propia, para que el
+/* Ya lo sigue: el estado, con borde y sin relleno. Relleno de acento
+   era lo más llamativo de la cabecera, y seguir es lo de menor
+   compromiso (`02`, UC-42); el relleno queda para "Sumarme al equipo". */
+.botonSiguiendo {
+  composes: boton;
+  border-color: currentColor;
+}
+
+/* "Sumarme al equipo" (`BotonSumarme`): sin caja propia, para que el
    botón quede en la fila de "Seguir" y "Compartir" (ver el componente). */
 .grupoEnFila {
   display: contents;

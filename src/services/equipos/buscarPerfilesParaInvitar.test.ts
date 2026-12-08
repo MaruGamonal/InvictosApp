@@ -56,8 +56,8 @@ const fila = (over: Partial<Fila> = {}): Fila => ({
 });
 
 describe('buscarPerfilesParaInvitar', () => {
-  it('quien no puede gestionar el plantel no busca', async () => {
-    mockearDb({ rolesEnEquipo: ['player'] });
+  it('quien no integra el equipo no busca', async () => {
+    mockearDb({ rolesEnEquipo: [] });
     const { buscarPerfilesParaInvitar } = await import('./buscarPerfilesParaInvitar');
     await expect(
       buscarPerfilesParaInvitar({ equipoId: EQUIPO, texto: 'martinez' }, CAPITAN),

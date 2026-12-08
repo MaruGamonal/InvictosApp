@@ -55,8 +55,8 @@ describe('actualizarEquipo', () => {
     ).resolves.toEqual({ id: '11111111-1111-1111-1111-111111111111' });
   });
 
-  it('un jugador sin más roles no puede actualizar el equipo', async () => {
-    mockearDb({ perfilId: '55555555-5555-5555-5555-555555555555', rolesEnEquipo: ['player'] });
+  it('quien no integra el equipo no puede actualizarlo', async () => {
+    mockearDb({ perfilId: '55555555-5555-5555-5555-555555555555', rolesEnEquipo: [] });
     const { actualizarEquipo } = await import('./actualizarEquipo');
     await expect(
       actualizarEquipo(

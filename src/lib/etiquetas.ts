@@ -87,6 +87,7 @@ const CATALOGO: Record<Campo, Record<string, Etiqueta>> = {
     requested: { etiqueta: 'Solicitud pendiente', color: 'advertencia' },
     active: { etiqueta: 'En el plantel', color: 'exito' },
     left: { etiqueta: 'Dejó el equipo', color: 'neutro' },
+    removed: { etiqueta: 'Dado de baja', color: 'neutro' },
     declined: { etiqueta: 'Rechazó', color: 'neutro' },
     cancelled: { etiqueta: 'Cancelada', color: 'neutro' },
   },
@@ -224,6 +225,7 @@ const CATALOGO: Record<Campo, Record<string, Etiqueta>> = {
   'notificacion.tipo': {
     team_invitation: { etiqueta: 'Te invitaron a un equipo', color: 'advertencia' },
     team_join_requested: { etiqueta: 'Alguien quiere sumarse a tu equipo', color: 'advertencia' },
+    team_member_joined: { etiqueta: 'Alguien se sumó a tu equipo', color: 'advertencia' },
     team_join_resolved: { etiqueta: 'Resolvieron tu solicitud', color: 'advertencia' },
     registration_received: { etiqueta: 'Nueva inscripción en tu torneo', color: 'advertencia' },
     registration_resolved: { etiqueta: 'Resolvieron tu inscripción', color: 'advertencia' },

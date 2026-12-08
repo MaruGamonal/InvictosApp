@@ -823,6 +823,53 @@ problema no aparece.
 
 ---
 
+## Si un despliegue de pruebas falla con "Not run migration … is preceding already run migration …"
+
+Pasó el 05/12. El build corta en `migrate:deploy` con un nombre de
+migración que **no existe en el repositorio**.
+
+**Qué significa.** La base de pruebas tiene anotada una migración que
+el código no tiene, metida en el medio de la secuencia.
+`node-pg-migrate` compara lo aplicado contra los archivos en orden y se
+niega a seguir cuando no coinciden — a propósito: aplicar fuera de
+orden es cómo dos bases que deberían ser iguales dejan de serlo.
+
+**De dónde salió.** Las variables de `Preview` están sin atar a una
+rama, así que **cualquier rama que se despliegue corre sus migraciones
+contra la base de pruebas**. Una rama de trabajo aplicó la suya, y
+después esa rama no se mergeó —o se rehízo con otro nombre de
+archivo—. La migración quedó anotada en la base y sin archivo que la
+respalde.
+
+Era el costo que se aceptó al abrir las vistas previas a todas las
+ramas. Lo que no estaba previsto es que además **bloquea los
+despliegues**, no sólo que ensucia los datos.
+
+**Cómo verlo**, en el SQL Editor de pruebas:
+
+```sql
+select name, run_on from pgmigrations order by run_on desc limit 10;
+```
+
+Las que no estén en `db/migrations/` son las huérfanas.
+
+**Cómo destrabarlo:** borrar la anotación de la huérfana.
+
+```sql
+delete from pgmigrations where name = '<el nombre exacto que diga el error>';
+```
+
+Lo que esa migración haya cambiado en el esquema **queda** —columnas de
+más que no molestan— y como no hay archivo, nadie la vuelve a correr.
+Después, redesplegar.
+
+**Cómo que no vuelva a pasar:** volver a atar las cinco variables
+compartidas de `Preview` a la rama `pruebas` (campo *Git Branch*). Las
+demás ramas dejan de desplegar —`migrate:deploy` corta sin
+`DATABASE_URL`— y dejan de tocar esta base. Se pierden las vistas
+previas de las ramas de trabajo, que es el intercambio del 17/11 visto
+al revés.
+
 ## Para después
 
 **Resembrar pruebas**, con el `.env` de pruebas: `npm run demo:reset`.

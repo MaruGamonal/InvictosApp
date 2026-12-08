@@ -6,15 +6,41 @@ import { validarEntrada } from '@/lib/validacion';
 import { notificar } from '@/services/notificaciones/notificar';
 import { obtenerRolesEnEquipo } from '@/lib/permisos';
 import { verificarCuentaConfirmada } from '@/lib/cuentaConfirmada';
-import { upsertVinculo } from './_vinculo';
+import { invalidarCacheEquipo } from '@/lib/cache';
+import { seguirEquipoAutomaticamente, upsertVinculo } from './_vinculo';
 
 /**
- * UC-53 — Solicitar sumarse a un equipo: el camino inverso a
- * `invitarIntegrante`. Siempre pide el rol `player`, no parametrizable
- * (`06`, D-85) — los demás roles son designaciones del capitán.
+ * UC-53 — Sumarse a un equipo: el camino inverso a `invitarIntegrante`.
+ * Siempre con el rol `player`, no parametrizable (`06`, D-85) — los
+ * demás roles son designaciones del capitán.
  *
- * Notifica `team_join_requested` a Capitán y Delegados (nuevo en este
- * ticket, `04`, 4.12).
+ * **Es inmediato: no espera que el capitán autorice.** Antes creaba un
+ * vínculo `requested` y quedaba ahí hasta que el capitán lo resolviera,
+ * y en la práctica muchos no lo resuelven nunca: la persona quedaba
+ * afuera sin saber por qué, y la única salida era insistir por fuera de
+ * la aplicación. El equilibrio se corrió al otro lado — se entra solo,
+ * y el capitán saca a quien no corresponda (`quitarIntegrante`).
+ *
+ * **Por qué sumarse no es tan grave como suena.** Estar en el plantel
+ * no habilita a jugar: la lista de buena fe de cada torneo es otra
+ * cosa y la confirma el capitán (`confirmarPlantel`, UC-27). Y el rol
+ * `player` no habla por el equipo — eso es de capitán y delegado
+ * (`ROLES_QUE_HABLAN_POR_EL_EQUIPO`). Lo único que consigue quien se
+ * suma es figurar en el plantel hasta que lo saquen.
+ *
+ * **A quien el capitán sacó no lo deja volver** (`removed`): sin eso,
+ * sacar y volver a entrar sería un bucle que el capitán no puede ganar,
+ * y "si no corresponde lo saca" dejaría de ser un remedio. Para volver
+ * tiene que invitarlo.
+ *
+ * Notifica `team_member_joined` a Capitán y Delegados: no es un pedido
+ * que tengan que resolver, es algo que pasó y que quizás quieran
+ * deshacer, así que el enlace va a la gestión del plantel. No notifica
+ * si se cruzó con una invitación del propio capitán — ahí aceptaron lo
+ * que él propuso, y no hay novedad que contarle.
+ *
+ * `team_join_requested` y `resolverSolicitudIngreso` siguen existiendo
+ * para las solicitudes que quedaron sin responder de antes.
  *
  * Reportado en vivo: exige la cuenta confirmada (`verificarCuentaConfirmada`).
  */
@@ -22,10 +48,10 @@ import { upsertVinculo } from './_vinculo';
 const esquemaEntrada = z.object({ equipoId: z.string().uuid() });
 export type SolicitarIngresoInput = z.infer<typeof esquemaEntrada>;
 
-export const solicitarIngreso: Servicio<
-  SolicitarIngresoInput,
-  { estado: 'requested' | 'active' }
-> = async (input, contexto) => {
+export const solicitarIngreso: Servicio<SolicitarIngresoInput, { estado: 'active' }> = async (
+  input,
+  contexto,
+) => {
   if (!contexto.usuarioId) throw crearError('NO_AUTENTICADO');
   await verificarCuentaConfirmada(contexto);
   const datos = validarEntrada(esquemaEntrada, input);
@@ -66,11 +92,47 @@ export const solicitarIngreso: Servicio<
       perfilId,
       rol: 'player',
       estadoPropuesto: 'requested',
-      estadoSiSinContraparte: 'requested',
+      estadoSiSinContraparte: 'active',
     });
+
+    /**
+     * Entrar al plantel trae dos cosas más, y las dos vivían en
+     * `resolverSolicitudIngreso` porque era ahí donde alguien pasaba a
+     * `active`. Al volver inmediato sumarse, el momento se mudó acá y
+     * ellas tienen que venir: seguir al equipo (D-85, D-86) y tirar la
+     * ficha cacheada.
+     *
+     * Reportado en vivo: sin invalidar la caché, quien se sumaba no
+     * aparecía en el plantel. Y el síntoma no se parece a la causa —la
+     * pantalla ofrece "Dejar equipo", porque eso se calcula con la
+     * sesión real, pero la lista de integrantes es la versión vieja—,
+     * así que parece que sumarse no funcionó cuando sí funcionó.
+     */
+    if (estadoResultante === 'active') {
+      await seguirEquipoAutomaticamente(cliente, contexto.usuarioId, datos.equipoId);
+    }
 
     await cliente.query('COMMIT');
 
+    if (estadoResultante === 'active') {
+      invalidarCacheEquipo(datos.equipoId);
+    }
+
+    // `upsertVinculo` no revive un `removed` por una solicitud: el
+    // capitán ya decidió, y acá se traduce a un rechazo con motivo en
+    // vez de devolver un éxito que no sumó a nadie.
+    if (estadoResultante === 'removed') {
+      throw crearError('DATOS_INVALIDOS', [
+        {
+          campo: 'equipoId',
+          problema: 'El capitán te dio de baja de este equipo. Pedile que te invite de nuevo.',
+        },
+      ]);
+    }
+
+    // Si se cruzó con una invitación del capitán, el capitán ya sabe:
+    // esto es que aceptaron lo que él propuso, no una novedad que
+    // quizás quiera deshacer.
     if (huboCruce) {
       return { estado: 'active' };
     }
@@ -89,7 +151,7 @@ export const solicitarIngreso: Servicio<
     if (destinatarios.length > 0) {
       await notificar(
         {
-          tipo: 'team_join_requested',
+          tipo: 'team_member_joined',
           entidadOrigenTipo: 'equipo',
           entidadOrigenId: datos.equipoId,
           destinatarios: { usuarioIds: destinatarios },
@@ -98,7 +160,7 @@ export const solicitarIngreso: Servicio<
       );
     }
 
-    return { estado: estadoResultante as 'requested' | 'active' };
+    return { estado: 'active' };
   } catch (error) {
     await cliente.query('ROLLBACK');
     throw error;

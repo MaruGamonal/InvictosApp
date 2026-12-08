@@ -7,10 +7,12 @@
 .hero {
   background: var(--cabecera-jugador);
   color: var(--identidad-texto);
-  padding: 18px var(--espacio-pantalla-x) 22px;
+  /* Compacta: ocupaba media pantalla del teléfono antes del primer
+     contenido (reportado con captura). */
+  padding: 14px var(--espacio-pantalla-x) 16px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 /* `width: 100%` no es decorativo: un ítem flex con `margin: 0 auto`
@@ -57,7 +59,7 @@
   gap: 8px;
   max-width: var(--ancho-aplicacion);
   width: 100%;
-  margin: 16px auto 0;
+  margin: 0 auto;
 }
 
 .contenido {

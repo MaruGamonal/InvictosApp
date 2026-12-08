@@ -6,7 +6,7 @@ import { Badge } from '@/components/Badge';
 import { EstadoVacio } from '@/components/EstadoVacio';
 import { CompartirBoton } from '@/components/CompartirBoton';
 import { BotonSeguir } from '@/components/BotonSeguir';
-import { BotonPedirSumarme } from '@/components/BotonPedirSumarme';
+import { BotonSumarme } from '@/components/BotonSumarme';
 import { EnlaceGestionarEquipo } from '@/components/EnlaceGestionarEquipo';
 import { FilaPartido } from '@/components/FilaPartido';
 import { NavInferior } from '@/components/NavInferior';
@@ -61,8 +61,11 @@ async function obtenerEquipoCacheado(equipoId: string): Promise<EquipoPublico | 
     // `scoreEstado` fijo por `score` real; 'v5' sumó `torneoModalidad`/
     // `torneoCategoriaGenero`/`posicion` a cada fila de `historial`
     // (sección "Torneos en juego"); 'v6' sumó `seguidores`. Si el shape
-    // vuelve a cambiar, esto hay que volver a bumpearlo.
-    return await cachearLecturaDeEquipo('equipo-publico-v6', equipoId, () =>
+    // vuelve a cambiar, esto hay que volver a bumpearlo. 'v7' no cambió
+    // el shape: tira las fichas que quedaron sin quien se sumó mientras
+    // sumarse no invalidaba la caché (arreglado en 423f9c4, que sólo
+    // evita casos nuevos).
+    return await cachearLecturaDeEquipo('equipo-publico-v7', equipoId, () =>
       obtenerEquipoPublico({ equipoId }, CONTEXTO_PUBLICO),
     )();
   } catch (error) {
@@ -108,7 +111,7 @@ export default async function PaginaEquipoPublico({ params }: { params: Promise<
       <header className={styles.hero}>
         <MarcaInvicta />
         <div className={styles.heroContenido}>
-          <Escudo src={equipo.escudoUrl} nombre={equipo.nombre} tamano={80} />
+          <Escudo src={equipo.escudoUrl} nombre={equipo.nombre} tamano={64} />
           <div className={styles.heroTexto}>
             <h1 className={`${styles.nombre} fuente-display`}>{equipo.nombre}</h1>
             {estaArchivado && (
@@ -116,12 +119,14 @@ export default async function PaginaEquipoPublico({ params }: { params: Promise<
                 <Badge campo="equipo.estado" valor={equipo.estado} />
               </p>
             )}
-            <p className={styles.metaLinea}>{formatearCantidadSeguidores(equipo.seguidores)}</p>
+            {/* Una sola línea: la cabecera ocupaba media pantalla en el
+                teléfono (reportado con captura). */}
             <p className={styles.metaLinea}>
               {obtenerEtiqueta('torneo.categoriaGenero', equipo.categoriaGenero).etiqueta}
               {equipo.ciudad && ` · ${equipo.ciudad.nombre}`}
               {equipo.modalidadHabitual &&
                 ` · ${obtenerEtiqueta('torneo.modalidad', equipo.modalidadHabitual).etiqueta}`}
+              {` · ${formatearCantidadSeguidores(equipo.seguidores)}`}
             </p>
           </div>
         </div>
@@ -139,15 +144,16 @@ export default async function PaginaEquipoPublico({ params }: { params: Promise<
             mostrarCantidad={false}
             deshabilitado={estaArchivado}
           />
-          <BotonPedirSumarme equipoId={id} deshabilitado={estaArchivado} />
+          <BotonSumarme equipoId={id} deshabilitado={estaArchivado} />
           <CompartirBoton titulo={equipo.nombre} url={`${urlDelSitio}/equipo/${id}`} />
+          {/*
+            A diferencia de las otras acciones (siempre visibles, D-04b),
+            este enlace solo tiene sentido para quien tiene vínculo con el
+            equipo: se resuelve del lado del cliente, con la sesión real.
+            Va en la misma fila para no sumarle un renglón a la cabecera.
+          */}
+          <EnlaceGestionarEquipo equipoId={id} />
         </div>
-        {/*
-          A diferencia de accionesHero (siempre visibles, D-04b), este
-          enlace solo tiene sentido para quien tiene vínculo con el
-          equipo — se resuelve del lado del cliente, con la sesión real.
-        */}
-        <EnlaceGestionarEquipo equipoId={id} />
       </header>
 
       <main className={styles.contenido}>

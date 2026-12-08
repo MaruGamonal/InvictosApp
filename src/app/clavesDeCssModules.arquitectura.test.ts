@@ -14,7 +14,7 @@ import { dirname, join, relative, resolve } from 'node:path';
  * verse — el mismo agujero que el de los tokens inexistentes
  * (`tokensDeCss.arquitectura.test.ts`), una capa más arriba.
  *
- * Pasó: `BotonPedirSumarme` mostraba su mensaje de error con
+ * Pasó: `BotonSumarme` mostraba su mensaje de error con
  * `styles.mensajeError`, que no estaba definido en
  * `BotonSeguir.module.css`.
  *

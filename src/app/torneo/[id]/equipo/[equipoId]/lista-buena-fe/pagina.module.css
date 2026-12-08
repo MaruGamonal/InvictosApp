@@ -140,3 +140,16 @@
   font-size: 13px;
   color: var(--error-texto);
 }
+
+/**
+ * El número de camiseta, antes del nombre: en la planilla va primero y
+ * es lo que el árbitro busca. Angosto porque son dos dígitos, y con
+ * 44px de alto porque se toca con el pulgar.
+ */
+.numeroCamiseta {
+  width: 3.5rem;
+  min-height: 44px;
+  padding: 6px 8px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

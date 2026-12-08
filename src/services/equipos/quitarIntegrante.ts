@@ -8,14 +8,23 @@ import { invalidarCacheEquipo } from '@/lib/cache';
 
 /**
  * UC-13 — Quitar a alguien del plantel permanente, o darse de baja uno
- * mismo. Escribe `left` en **todos** los vínculos activos de esa persona
- * en ese equipo — quitar del plantel es dejar de integrarlo, no perder
- * un rol puntual (eso es `cambiarRolIntegrante`) — y nunca borra nada.
+ * mismo. Escribe en **todos** los vínculos activos de esa persona en ese
+ * equipo — quitar del plantel es dejar de integrarlo, no perder un rol
+ * puntual (eso es `cambiarRolIntegrante`) — y nunca borra nada.
+ *
+ * **Quién dio la baja cambia el estado, y eso importa.** Irse por
+ * cuenta propia deja `left`; que el capitán saque a alguien deja
+ * `removed`. Desde que sumarse al plantel es inmediato, esa diferencia
+ * es lo único que impide volver a entrar solo después de que te
+ * sacaron: `upsertVinculo` no revive un `removed` por una solicitud,
+ * sólo por una invitación del capitán.
  *
  * Autodarse de baja es del Jugador o DT sobre sí mismo (`06`, D-87):
  * inmediato y sin intervención del capitán. Quitar a **otra** persona es
- * exclusivo del Capitán (`10`, 4.3) — el Delegado no reconfigura el
- * plantel de otro.
+ * de Capitán o Delegado: es lo único de la gestión diaria que no se
+ * abrió a todo el plantel, porque es la contracara de que sumarse sea
+ * inmediato — si cualquiera pudiera sacar a cualquiera, dos personas
+ * podrían pasarse el día sacándose la una a la otra.
  *
  * Dos validaciones, ninguna es una confirmación: el Capitán no puede
  * irse sin designar reemplazo (`CAPITAN_SIN_REEMPLAZO`), y quien está
@@ -50,15 +59,15 @@ export const quitarIntegrante: Servicio<QuitarIntegranteInput, QuitarIntegranteR
 
   const esBajaPropia = perfilPropioId !== null && perfilPropioId === datos.perfilId;
   if (!esBajaPropia) {
-    await verificarPermisoEquipo(contexto, perfilPropioId, datos.equipoId, 'accion_de_capitan');
+    await verificarPermisoEquipo(contexto, perfilPropioId, datos.equipoId, 'quitar_integrante');
   }
 
   await verificarPuedeDejarEquipo(datos.equipoId, datos.perfilId);
 
   const { rowCount } = await pool.query(
-    `UPDATE integrante_equipo SET estado_vinculo = 'left', fecha_baja = now()
+    `UPDATE integrante_equipo SET estado_vinculo = $3, fecha_baja = now()
      WHERE equipo_id = $1 AND perfil_id = $2 AND estado_vinculo = 'active'`,
-    [datos.equipoId, datos.perfilId],
+    [datos.equipoId, datos.perfilId, esBajaPropia ? 'left' : 'removed'],
   );
   if (!rowCount) throw crearError('NO_ENCONTRADO');
   invalidarCacheEquipo(datos.equipoId);

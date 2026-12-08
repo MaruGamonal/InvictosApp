@@ -177,15 +177,70 @@ describe('verificarPermisoTorneo', () => {
 });
 
 describe('verificarPermisoEquipo', () => {
-  it('un integrante con rol coach no puede gestionar el plantel', async () => {
-    mockearPool({ rolesEnEquipo: { 'perfil-dt:equipo-1': ['coach'] } });
+  /**
+   * El equipo se gestiona entre todos: un jugador o un DT gestionan el
+   * plantel igual que el capitán. Antes era de Capitán y Delegado
+   * (D-25) y se abrió a pedido — los equipos amateur se organizan
+   * entre todos, y depender de una sola persona dejaba solicitudes sin
+   * responder.
+   */
+  it.each([['coach'], ['player']])('un integrante con rol %s gestiona el plantel', async (rol) => {
+    mockearPool({ rolesEnEquipo: { 'perfil-x:equipo-1': [rol] } });
+    const { verificarPermisoEquipo } = await import('./permisos');
+    await expect(
+      verificarPermisoEquipo(contextoDe('usuario-x'), 'perfil-x', 'equipo-1', 'gestionar_plantel'),
+    ).resolves.toBeUndefined();
+  });
+
+  /** Lo que sigue cerrado es no integrar el plantel. */
+  it('quien no integra el equipo no gestiona nada', async () => {
+    mockearPool({ rolesEnEquipo: {} });
     const { verificarPermisoEquipo } = await import('./permisos');
     await expect(
       verificarPermisoEquipo(
-        contextoDe('usuario-dt'),
-        'perfil-dt',
+        contextoDe('usuario-ajeno'),
+        'perfil-ajeno',
         'equipo-1',
         'gestionar_plantel',
+      ),
+    ).rejects.toMatchObject({ codigo: 'SIN_PERMISO' });
+  });
+
+  /**
+   * Sacar a alguien es lo único de la gestión diaria que no se abrió:
+   * es la contracara de que sumarse sea inmediato.
+   */
+  it('un jugador no puede quitar a otro integrante', async () => {
+    mockearPool({ rolesEnEquipo: { 'perfil-jug:equipo-1': ['player'] } });
+    const { verificarPermisoEquipo } = await import('./permisos');
+    await expect(
+      verificarPermisoEquipo(
+        contextoDe('usuario-jug'),
+        'perfil-jug',
+        'equipo-1',
+        'quitar_integrante',
+      ),
+    ).rejects.toMatchObject({ codigo: 'SIN_PERMISO' });
+  });
+
+  it.each([['captain'], ['delegate']])('un %s sí puede quitar a otro integrante', async (rol) => {
+    mockearPool({ rolesEnEquipo: { 'perfil-x:equipo-1': [rol] } });
+    const { verificarPermisoEquipo } = await import('./permisos');
+    await expect(
+      verificarPermisoEquipo(contextoDe('usuario-x'), 'perfil-x', 'equipo-1', 'quitar_integrante'),
+    ).resolves.toBeUndefined();
+  });
+
+  /** Designar roles y archivar el equipo siguen siendo del capitán. */
+  it('un delegado no puede hacer una acción de capitán', async () => {
+    mockearPool({ rolesEnEquipo: { 'perfil-del:equipo-1': ['delegate'] } });
+    const { verificarPermisoEquipo } = await import('./permisos');
+    await expect(
+      verificarPermisoEquipo(
+        contextoDe('usuario-del'),
+        'perfil-del',
+        'equipo-1',
+        'accion_de_capitan',
       ),
     ).rejects.toMatchObject({ codigo: 'SIN_PERMISO' });
   });

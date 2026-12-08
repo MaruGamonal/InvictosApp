@@ -5,7 +5,10 @@
   justify-content: center;
   min-height: 44px;
   text-align: center;
-  margin-top: 14px;
+  /* Va en la fila de acciones de la cabecera, al lado de "Siguiendo" y
+     "Compartir": en un renglón propio sumaba 44px a una cabecera que ya
+     ocupaba media pantalla (reportado con captura). */
+  padding: 0 8px;
   font: 600 13px/1 var(--fuente-texto);
   color: var(--identidad-texto-secundario);
   text-decoration: underline;

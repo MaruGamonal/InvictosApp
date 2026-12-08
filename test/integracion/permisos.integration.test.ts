@@ -220,27 +220,40 @@ describe('matriz de permisos contra Postgres real (T4)', () => {
     });
 
     it.each(['jugador', 'dt'] as const)(
-      'el %s no gestiona el plantel ni tiene accion_de_capitan — el rol deportivo no es administrativo (`06`, D-25)',
+      'el %s gestiona el plantel y las inscripciones, pero no saca gente ni tiene accion_de_capitan',
       async (rol) => {
+        // D-25 se abrió (2ad4d48): el día a día lo lleva cualquier
+        // integrante activo. Sacar a alguien sigue en Capitán o Delegado,
+        // y designar roles o archivar, en el Capitán.
         const escenario = await crearEquipoConRoles();
         const persona = rol === 'jugador' ? escenario.jugador : escenario.dt;
-        await expect(
-          verificarPermisoEquipo(
-            persona.contexto,
-            persona.perfilId,
-            escenario.equipoId,
-            'gestionar_plantel',
-          ),
-        ).rejects.toMatchObject({ codigo: 'SIN_PERMISO' });
-        await expect(
-          verificarPermisoEquipo(
-            persona.contexto,
-            persona.perfilId,
-            escenario.equipoId,
-            'accion_de_capitan',
-          ),
-        ).rejects.toMatchObject({ codigo: 'SIN_PERMISO' });
+        const verificar = (accion: AccionEquipo) =>
+          verificarPermisoEquipo(persona.contexto, persona.perfilId, escenario.equipoId, accion);
+
+        await expect(verificar('gestionar_plantel')).resolves.toBeUndefined();
+        await expect(verificar('inscribir_a_torneo')).resolves.toBeUndefined();
+        await expect(verificar('quitar_integrante')).rejects.toMatchObject({
+          codigo: 'SIN_PERMISO',
+        });
+        await expect(verificar('accion_de_capitan')).rejects.toMatchObject({
+          codigo: 'SIN_PERMISO',
+        });
       },
     );
+
+    it('el Delegado puede sacar gente del plantel', async () => {
+      const { equipoId, delegado } = await crearEquipoConRoles();
+      await expect(
+        verificarPermisoEquipo(delegado.contexto, delegado.perfilId, equipoId, 'quitar_integrante'),
+      ).resolves.toBeUndefined();
+    });
+
+    it('quien no integra el equipo no gestiona nada', async () => {
+      const { equipoId } = await crearEquipoConRoles();
+      const ajeno = await crearUsuarioDePrueba('Ajeno');
+      await expect(
+        verificarPermisoEquipo(ajeno.contexto, ajeno.perfilId, equipoId, 'gestionar_plantel'),
+      ).rejects.toMatchObject({ codigo: 'SIN_PERMISO' });
+    });
   });
 });

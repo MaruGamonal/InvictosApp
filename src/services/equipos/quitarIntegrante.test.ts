@@ -16,9 +16,11 @@ function mockearDb(opciones: {
   rowCountUpdate?: number;
   sigueHabilitadoEnTorneoEnCurso?: boolean;
 }) {
+  const consultas: { texto: string; valores: unknown[] }[] = [];
   vi.doMock('@/db/cliente', () => ({
     obtenerPool: () => ({
-      query: async (texto: string) => {
+      query: async (texto: string, valores: unknown[] = []) => {
+        consultas.push({ texto: texto.trim(), valores });
         if (texto.includes('FROM perfil_deportivo')) {
           return { rows: opciones.perfilPropioId ? [{ id: opciones.perfilPropioId }] : [] };
         }
@@ -42,6 +44,7 @@ function mockearDb(opciones: {
       },
     }),
   }));
+  return consultas;
 }
 
 describe('quitarIntegrante', () => {
@@ -80,10 +83,38 @@ describe('quitarIntegrante', () => {
     ).resolves.toEqual({ advertenciaSigueHabilitadoEnTorneo: false });
   });
 
-  it('un delegado no puede quitar a otro integrante (exclusivo del capitán)', async () => {
+  /**
+   * El delegado sí puede, desde que el equipo se gestiona entre todos:
+   * sacar a alguien quedó de Capitán y Delegado, no del capitán solo.
+   */
+  it('un delegado sí puede quitar a otro integrante', async () => {
     mockearDb({
       perfilPropioId: '33333333-3333-3333-3333-333333333333',
       rolesEnEquipo: ['delegate'],
+      capitanDelEquipo: '22222222-2222-2222-2222-222222222222',
+    });
+    const { quitarIntegrante } = await import('./quitarIntegrante');
+    await expect(
+      quitarIntegrante(
+        {
+          equipoId: '11111111-1111-1111-1111-111111111111',
+          perfilId: '77777777-7777-7777-7777-777777777777',
+        },
+        contextoCon('usuario-1'),
+      ),
+    ).resolves.toBeTruthy();
+  });
+
+  /**
+   * Un jugador no. Es lo único de la gestión diaria que no se abrió:
+   * la contracara de que sumarse sea inmediato — si cualquiera pudiera
+   * sacar a cualquiera, dos personas podrían pasarse el día
+   * sacándose la una a la otra.
+   */
+  it('un jugador no puede quitar a otro integrante', async () => {
+    mockearDb({
+      perfilPropioId: '55555555-5555-5555-5555-555555555555',
+      rolesEnEquipo: ['player'],
     });
     const { quitarIntegrante } = await import('./quitarIntegrante');
     await expect(
@@ -162,5 +193,43 @@ describe('quitarIntegrante', () => {
         contextoCon(null),
       ),
     ).rejects.toMatchObject({ codigo: 'NO_AUTENTICADO' });
+  });
+});
+
+/**
+ * Quién dio la baja cambia el estado, y de eso depende que sacar a
+ * alguien sirva de algo: `removed` no lo revive una solicitud, `left`
+ * sí.
+ */
+/**
+ * Quién dio la baja cambia el estado, y de eso depende que sacar a
+ * alguien sirva de algo: a un `removed` no lo revive una solicitud, a
+ * un `left` sí.
+ */
+describe('quitarIntegrante y de quién fue la decisión', () => {
+  const EQUIPO = '11111111-1111-1111-1111-111111111111';
+  const CAPITAN = '22222222-2222-2222-2222-222222222222';
+  const OTRO = '55555555-5555-5555-5555-555555555555';
+
+  it('el capitán sacando a otro deja removed', async () => {
+    const consultas = mockearDb({
+      perfilPropioId: CAPITAN,
+      rolesEnEquipo: ['captain'],
+      capitanDelEquipo: CAPITAN,
+    });
+    const { quitarIntegrante } = await import('./quitarIntegrante');
+    await quitarIntegrante({ equipoId: EQUIPO, perfilId: OTRO }, contextoCon('usuario-1'));
+
+    const baja = consultas.find((c) => c.texto.startsWith('UPDATE integrante_equipo'))!;
+    expect(baja.valores).toContain('removed');
+  });
+
+  it('irse uno mismo deja left', async () => {
+    const consultas = mockearDb({ perfilPropioId: OTRO, capitanDelEquipo: CAPITAN });
+    const { quitarIntegrante } = await import('./quitarIntegrante');
+    await quitarIntegrante({ equipoId: EQUIPO, perfilId: OTRO }, contextoCon('usuario-1'));
+
+    const baja = consultas.find((c) => c.texto.startsWith('UPDATE integrante_equipo'))!;
+    expect(baja.valores).toContain('left');
   });
 });

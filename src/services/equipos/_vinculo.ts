@@ -9,7 +9,15 @@ import type { PoolClient } from 'pg';
  * crear una segunda ni pedir un paso más (`10`, 2.6).
  */
 
-export type EstadoVinculo = 'invited' | 'requested' | 'active' | 'left' | 'declined' | 'cancelled';
+export type EstadoVinculo =
+  | 'invited'
+  | 'requested'
+  | 'active'
+  | 'left'
+  | 'declined'
+  | 'cancelled'
+  /** Baja decidida por el capitán, distinta de irse por voluntad propia. */
+  | 'removed';
 export type RolEquipo = 'captain' | 'delegate' | 'player' | 'coach';
 
 export async function upsertVinculo(
@@ -38,6 +46,20 @@ export async function upsertVinculo(
     return { estadoResultante: actual, huboCruce: false };
   }
 
+  /**
+   * A quien el capitán sacó no lo revive una solicitud suya.
+   *
+   * Es la mitad que hace que "si no corresponde, el capitán lo saca"
+   * sea un remedio de verdad: sumarse es inmediato, así que sin esto
+   * sacar y volver a entrar sería un bucle que el capitán no puede
+   * ganar. Una invitación sí lo revive —el capitán cambió de opinión,
+   * que es su derecho—, y por eso la puerta se cierra para
+   * `requested` y no para `invited`.
+   */
+  if (actual === 'removed' && estadoPropuesto === 'requested') {
+    return { estadoResultante: 'removed', huboCruce: false };
+  }
+
   const huboCruce = actual === contraparte;
   const estadoResultante: EstadoVinculo = huboCruce ? 'active' : estadoSiSinContraparte;
   const fechaIncorporacion = estadoResultante === 'active' ? new Date() : null;
@@ -50,8 +72,9 @@ export async function upsertVinculo(
     );
   } else {
     // actual es la contraparte (cruce) o un estado terminal (`declined`,
-    // `cancelled`, `left`): en los tres casos es la misma fila la que se
-    // reactiva, nunca una fila nueva.
+    // `cancelled`, `left`, o `removed` si quien propone es el capitán):
+    // en todos los casos es la misma fila la que se reactiva, nunca una
+    // fila nueva.
     await cliente.query(
       `UPDATE integrante_equipo SET estado_vinculo = $4, fecha_incorporacion = $5, fecha_baja = NULL
        WHERE equipo_id = $1 AND perfil_id = $2 AND rol_equipo = $3`,
