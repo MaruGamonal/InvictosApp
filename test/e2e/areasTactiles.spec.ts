@@ -96,12 +96,19 @@ test.describe('áreas táctiles de 44px en la carga de resultados', () => {
   test.beforeEach(async ({ context, baseURL }) => {
     await iniciarSesion(context, escenario.usuarios.titularId, { baseUrl: baseURL! });
   });
-  test('/torneo/[id]/gestionar/resultados', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto(`/torneo/${t}/gestionar/resultados`);
-    await page.waitForLoadState('networkidle');
-    expect(await controlesChicos(page, 44, 'main')).toEqual([]);
-  });
+  for (const ruta of [
+    `/torneo/${t}/gestionar/resultados`,
+    // La carga de un partido: los botones de goles, "Guardar" y lo
+    // opcional, que el árbitro toca en medio de la fecha.
+    `/torneo/${t}/gestionar/resultados/${escenario.partidoSinResultadoId}`,
+  ]) {
+    test(ruta.replace(/[0-9a-f-]{36}/g, '[id]'), async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.goto(ruta);
+      await page.waitForLoadState('networkidle');
+      expect(await controlesChicos(page, 44, 'main')).toEqual([]);
+    });
+  }
 });
 
 test.describe('áreas táctiles, capitán', () => {
