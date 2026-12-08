@@ -129,6 +129,8 @@ export default async function PaginaFixture({ params }: { params: Promise<{ id: 
                     equipoVisitante={partido.equipoVisitante}
                     golesLocal={partido.golesLocal}
                     golesVisitante={partido.golesVisitante}
+                    penalesLocal={partido.penalesLocal}
+                    penalesVisitante={partido.penalesVisitante}
                     fechaProgramadaTexto={formatearFecha(partido.fechaHoraProgramada)}
                     fechaOriginalTexto={fechaOriginalSiSeMovio(partido)}
                     sedeNombre={partido.sedeNombre}

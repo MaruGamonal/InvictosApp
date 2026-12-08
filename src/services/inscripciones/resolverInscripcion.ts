@@ -137,6 +137,20 @@ export const resolverInscripcion: Servicio<
         },
         contexto,
       );
+      // `04` 4.12 (UC-27): aprobado, lo que sigue es del capitán —
+      // confirmar la lista de buena fe—. Nadie se lo pedía, y la lista
+      // sólo se alcanzaba volviendo a la ficha del torneo.
+      if (datos.decision === 'approved') {
+        await notificar(
+          {
+            tipo: 'roster_required',
+            entidadOrigenTipo: 'torneo',
+            entidadOrigenId: datos.torneoId,
+            destinatarios: { usuarioIds },
+          },
+          contexto,
+        );
+      }
     }
 
     return { estado: datos.decision };

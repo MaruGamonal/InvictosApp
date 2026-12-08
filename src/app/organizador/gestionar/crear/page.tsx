@@ -4,6 +4,7 @@ import { construirContexto } from '@/lib/contexto';
 import { listarCiudadesCacheado } from '@/app/torneos/_datos';
 import { conNombreProducto } from '@/lib/nombreProducto';
 import { FormularioCrearOrganizacion } from './FormularioCrearOrganizacion';
+import { rutaDeIngreso } from '@/lib/volverTrasIngresar';
 
 export const metadata: Metadata = { title: conNombreProducto('Crear organización') };
 
@@ -29,7 +30,7 @@ export default async function PaginaCrearOrganizacion({
   searchParams: Promise<{ siguiente?: string }>;
 }) {
   const contexto = await construirContexto();
-  if (!contexto.usuarioId) redirect('/ingresar');
+  if (!contexto.usuarioId) redirect(rutaDeIngreso('/organizador/gestionar/crear'));
 
   const [{ siguiente }, provincias] = await Promise.all([searchParams, listarCiudadesCacheado()]);
   const destino =

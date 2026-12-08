@@ -300,7 +300,7 @@ export function BotonInscribirEquipo({ torneoId, reglamentoVigente }: BotonInscr
       return (
         <p className={styles.mensajeSinEquipos}>
           Para inscribir un equipo tenés que ser Capitán o Delegado de alguno.{' '}
-          <Link href="/equipo/crear" className={styles.enlaceCrearEquipo}>
+          <Link href={`/equipo/crear?torneoId=${torneoId}`} className={styles.enlaceCrearEquipo}>
             Creá tu equipo
           </Link>
         </p>

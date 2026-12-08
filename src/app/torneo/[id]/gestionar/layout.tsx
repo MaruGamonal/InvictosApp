@@ -6,6 +6,7 @@ import { obtenerContextoCacheado, obtenerGestionCacheada } from './_datos';
 import { calcularLoQueEspera } from './_pendientes';
 import { PestanasGestion } from './PestanasGestion';
 import styles from './layout.module.css';
+import { rutaDeIngreso } from '@/lib/volverTrasIngresar';
 
 /**
  * Cabecera y navegación compartidas por las cinco pestañas de gestión
@@ -33,7 +34,7 @@ export default async function LayoutGestionar({
 }) {
   const { id } = await params;
   const contexto = await obtenerContextoCacheado();
-  if (!contexto.usuarioId) redirect('/ingresar');
+  if (!contexto.usuarioId) redirect(rutaDeIngreso(`/torneo/${id}/gestionar`));
 
   // Sin permiso sobre este torneo, `obtenerGestionCacheada` redirige
   // sola a la ficha pública: tiene que estar ahí y no acá porque la

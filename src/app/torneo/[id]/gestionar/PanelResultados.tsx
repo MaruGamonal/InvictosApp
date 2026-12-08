@@ -36,6 +36,13 @@ export interface PartidoResultado {
   equipoVisitanteId: string;
   equipoVisitanteNombre: string;
   version: number;
+  /** Partido de llave: si termina empatado, se define por penales. */
+  esEliminacion?: boolean;
+}
+
+/** Un partido de llave empatado necesita los penales; si no, la ronda siguiente no se arma. */
+function llaveEmpatada(partido: PartidoResultado, local: string, visitante: string): boolean {
+  return Boolean(partido.esEliminacion) && local !== '' && visitante !== '' && local === visitante;
 }
 
 export interface PanelResultadosProps {
@@ -79,6 +86,7 @@ interface NoDisputadoForm {
 export function PanelResultados({ partidos, elegiblesPorEquipo }: PanelResultadosProps) {
   const router = useRouter();
   const [goles, setGoles] = useState<Record<string, { local: string; visitante: string }>>({});
+  const [penales, setPenales] = useState<Record<string, { local: string; visitante: string }>>({});
   const [eventos, setEventos] = useState<Record<string, EventoForm[]>>({});
   const [jugadorDelPartido, setJugadorDelPartido] = useState<Record<string, string>>({});
   const [abiertoEventos, setAbiertoEventos] = useState<Record<string, boolean>>({});
@@ -89,6 +97,13 @@ export function PanelResultados({ partidos, elegiblesPorEquipo }: PanelResultado
 
   function actualizar(partidoId: string, campo: 'local' | 'visitante', valor: string) {
     setGoles((actual) => ({
+      ...actual,
+      [partidoId]: { local: '', visitante: '', ...actual[partidoId], [campo]: valor },
+    }));
+  }
+
+  function actualizarPenales(partidoId: string, campo: 'local' | 'visitante', valor: string) {
+    setPenales((actual) => ({
       ...actual,
       [partidoId]: { local: '', visitante: '', ...actual[partidoId], [campo]: valor },
     }));
@@ -162,6 +177,8 @@ export function PanelResultados({ partidos, elegiblesPorEquipo }: PanelResultado
     const golesLocal = Number(valores?.local);
     const golesVisitante = Number(valores?.visitante);
     if (!valores || !Number.isInteger(golesLocal) || !Number.isInteger(golesVisitante)) return;
+    const definePorPenales = llaveEmpatada(partido, valores.local, valores.visitante);
+    const penalesPartido = penales[partido.id];
 
     setEnviando(partido.id);
     const enCurso = avisos.cargando('Guardando resultado…');
@@ -176,6 +193,12 @@ export function PanelResultados({ partidos, elegiblesPorEquipo }: PanelResultado
           version: partido.version,
           golesLocal,
           golesVisitante,
+          ...(definePorPenales && penalesPartido
+            ? {
+                penalesLocal: Number(penalesPartido.local),
+                penalesVisitante: Number(penalesPartido.visitante),
+              }
+            : {}),
           ...(eventosPartido.length > 0
             ? {
                 eventos: eventosPartido.map((evento) => ({
@@ -270,7 +293,18 @@ export function PanelResultados({ partidos, elegiblesPorEquipo }: PanelResultado
             : valores.visitante === '' && valores.local !== ''
               ? partido.equipoVisitanteNombre
               : null;
-        const motivoCargar = faltaUnLado ? `Faltan los goles de ${faltaUnLado}.` : null;
+        // Llave empatada: sin penales (o con penales empatados) no se
+        // sabe quién pasa, y el servicio lo rechazaría. Se dice antes.
+        const definePorPenales = llaveEmpatada(partido, valores.local, valores.visitante);
+        const valoresPenales = penales[partido.id] ?? { local: '', visitante: '' };
+        const motivoPenales = !definePorPenales
+          ? null
+          : valoresPenales.local === '' || valoresPenales.visitante === ''
+            ? 'Es un partido de eliminación y terminó empatado: cargá cómo salieron los penales.'
+            : valoresPenales.local === valoresPenales.visitante
+              ? 'Los penales no pueden terminar empatados.'
+              : null;
+        const motivoCargar = faltaUnLado ? `Faltan los goles de ${faltaUnLado}.` : motivoPenales;
         const idMotivoCargar = `motivo-cargar-${partido.id}`;
         const faltaGanador =
           noDisputado[partido.id]?.resolucion === 'walkover' &&
@@ -311,12 +345,43 @@ export function PanelResultados({ partidos, elegiblesPorEquipo }: PanelResultado
               <button
                 type="button"
                 onClick={() => cargar(partido)}
-                disabled={enviando !== null || valores.local === '' || valores.visitante === ''}
+                disabled={
+                  enviando !== null ||
+                  valores.local === '' ||
+                  valores.visitante === '' ||
+                  motivoPenales !== null
+                }
                 aria-describedby={motivoCargar ? idMotivoCargar : undefined}
               >
                 {enviando === partido.id ? 'Cargando…' : 'Cargar'}
               </button>
             </div>
+            {definePorPenales && (
+              <div className={styles.filaGoles}>
+                <span className={styles.notaResultado}>Penales</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={GOLES_MAXIMOS_POR_EQUIPO}
+                  inputMode="numeric"
+                  aria-label={`Penales de ${partido.equipoLocalNombre}`}
+                  value={valoresPenales.local}
+                  onChange={(evento) => actualizarPenales(partido.id, 'local', evento.target.value)}
+                />
+                <span>—</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={GOLES_MAXIMOS_POR_EQUIPO}
+                  inputMode="numeric"
+                  aria-label={`Penales de ${partido.equipoVisitanteNombre}`}
+                  value={valoresPenales.visitante}
+                  onChange={(evento) =>
+                    actualizarPenales(partido.id, 'visitante', evento.target.value)
+                  }
+                />
+              </div>
+            )}
             <MotivoDeshabilitado id={idMotivoCargar} motivo={motivoCargar} />
 
             {hayJugadores && (

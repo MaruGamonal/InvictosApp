@@ -9,6 +9,7 @@ import { MarcaInvicta } from '@/components/marca/MarcaInvicta';
 import { conNombreProducto } from '@/lib/nombreProducto';
 import { ListaNotificaciones } from './ListaNotificaciones';
 import styles from './pagina.module.css';
+import { rutaDeIngreso } from '@/lib/volverTrasIngresar';
 
 export const metadata: Metadata = { title: conNombreProducto('Notificaciones') };
 
@@ -31,7 +32,7 @@ export default async function PaginaNotificaciones({
   searchParams: Promise<{ modo?: string }>;
 }) {
   const contexto = await construirContexto();
-  if (!contexto.usuarioId) redirect('/ingresar');
+  if (!contexto.usuarioId) redirect(rutaDeIngreso('/notificaciones'));
 
   const { modo: modoPedido } = await searchParams;
   const modo = modoPedido === 'organizador' ? 'organizador' : 'jugador';

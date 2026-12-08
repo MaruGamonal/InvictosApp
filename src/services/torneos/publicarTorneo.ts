@@ -86,10 +86,15 @@ export const publicarTorneo: Servicio<PublicarTorneoInput, PublicarTorneoResulta
     throw crearError('ORGANIZACION_NO_VERIFICADA');
   }
 
+  // D-51: "un solo torneo publicado **a la vez**". Cuentan los que están
+  // vivos; uno finalizado es historia y no ocupa el lugar —antes sí, y
+  // una organización sin verificar no podía publicar nunca su segunda
+  // edición—.
   if (!estaVerificada) {
     const { rows: publicados } = await pool.query(
       `SELECT count(*) FROM torneo
-       WHERE organizacion_id = $1 AND estado NOT IN ('draft', 'cancelled') AND id != $2`,
+       WHERE organizacion_id = $1 AND id != $2
+         AND estado IN ('registration_open', 'registration_closed', 'in_progress', 'suspended')`,
       [torneo.organizacion_id, datos.torneoId],
     );
     if (Number(publicados[0]!.count) >= CONFIGURACION.limiteTorneosPublicadosSinVerificar) {

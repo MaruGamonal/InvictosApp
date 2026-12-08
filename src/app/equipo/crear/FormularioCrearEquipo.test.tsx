@@ -50,6 +50,25 @@ describe('FormularioCrearEquipo', () => {
     );
   });
 
+  it('si llegó desde "Inscribir a mi equipo", al crearlo vuelve al torneo con el panel abierto (`05` 4.4, paso F)', async () => {
+    vi.stubGlobal('location', { assign });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ ok: true, data: { id: 'eq-nuevo' } }),
+      }),
+    );
+
+    const { getByLabelText, getByRole } = render(
+      <FormularioCrearEquipo provincias={[]} torneoParaInscribir="to-1" />,
+    );
+    completarCampos(getByLabelText, getByRole);
+    fireEvent.click(getByRole('button', { name: 'Crear equipo' }));
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/torneo/to-1?inscribir=1'));
+  });
+
   it('con escudo elegido, crea el equipo y después sube el escudo con el equipoId nuevo', async () => {
     vi.stubGlobal('location', { assign });
     vi.stubGlobal('URL', { createObjectURL: vi.fn().mockReturnValue('blob:preview') });

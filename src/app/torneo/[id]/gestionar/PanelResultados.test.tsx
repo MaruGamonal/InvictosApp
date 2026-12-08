@@ -55,6 +55,71 @@ describe('PanelResultados', () => {
     expect(boton.getAttribute('aria-describedby')).toBe(motivo.id);
   });
 
+  describe('llave empatada (eliminación directa)', () => {
+    const LLAVE = { ...PARTIDO, esEliminacion: true };
+
+    it('pide los penales y no deja cargar hasta tenerlos', () => {
+      const { getByLabelText, getByRole, getByText } = render(
+        <PanelResultados partidos={[LLAVE]} elegiblesPorEquipo={{}} />,
+      );
+      fireEvent.change(getByLabelText('Goles de Los Pibes'), { target: { value: '1' } });
+      fireEvent.change(getByLabelText('Goles de Racing del Barrio'), { target: { value: '1' } });
+
+      const boton = getByRole('button', { name: 'Cargar' }) as HTMLButtonElement;
+      expect(boton.disabled).toBe(true);
+      expect(getByText(/terminó empatado: cargá cómo salieron los penales/)).toBeTruthy();
+
+      fireEvent.change(getByLabelText('Penales de Los Pibes'), { target: { value: '3' } });
+      fireEvent.change(getByLabelText('Penales de Racing del Barrio'), { target: { value: '3' } });
+      expect(boton.disabled).toBe(true);
+      expect(getByText('Los penales no pueden terminar empatados.')).toBeTruthy();
+
+      fireEvent.change(getByLabelText('Penales de Racing del Barrio'), { target: { value: '4' } });
+      expect(boton.disabled).toBe(false);
+    });
+
+    it('manda los penales junto con el marcador', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });
+      vi.stubGlobal('fetch', fetchMock);
+      const { getByLabelText, getByRole } = render(
+        <PanelResultados partidos={[LLAVE]} elegiblesPorEquipo={{}} />,
+      );
+      fireEvent.change(getByLabelText('Goles de Los Pibes'), { target: { value: '1' } });
+      fireEvent.change(getByLabelText('Goles de Racing del Barrio'), { target: { value: '1' } });
+      fireEvent.change(getByLabelText('Penales de Los Pibes'), { target: { value: '4' } });
+      fireEvent.change(getByLabelText('Penales de Racing del Barrio'), { target: { value: '3' } });
+      fireEvent.click(getByRole('button', { name: 'Cargar' }));
+
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+      const cuerpo = JSON.parse(fetchMock.mock.calls[0]![1].body);
+      expect(cuerpo).toMatchObject({
+        golesLocal: 1,
+        golesVisitante: 1,
+        penalesLocal: 4,
+        penalesVisitante: 3,
+      });
+    });
+
+    it('si no es empate, no pide penales', () => {
+      const { getByLabelText, queryByLabelText } = render(
+        <PanelResultados partidos={[LLAVE]} elegiblesPorEquipo={{}} />,
+      );
+      fireEvent.change(getByLabelText('Goles de Los Pibes'), { target: { value: '2' } });
+      fireEvent.change(getByLabelText('Goles de Racing del Barrio'), { target: { value: '1' } });
+      expect(queryByLabelText('Penales de Los Pibes')).toBeNull();
+    });
+  });
+
+  it('en una liga, un empate no pide penales', () => {
+    const { getByLabelText, queryByLabelText, getByRole } = render(
+      <PanelResultados partidos={[PARTIDO]} elegiblesPorEquipo={{}} />,
+    );
+    fireEvent.change(getByLabelText('Goles de Los Pibes'), { target: { value: '1' } });
+    fireEvent.change(getByLabelText('Goles de Racing del Barrio'), { target: { value: '1' } });
+    expect(queryByLabelText('Penales de Los Pibes')).toBeNull();
+    expect((getByRole('button', { name: 'Cargar' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it('carga el marcador solo, sin eventos: no manda el campo eventos', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });
     vi.stubGlobal('fetch', fetchMock);

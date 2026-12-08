@@ -180,6 +180,25 @@ export const CODIGOS_ERROR = {
     mensaje: 'Este resultado está objetado: lo resuelve el organizador del torneo.',
   },
   /**
+   * Un equipo intenta cargar un partido que ya tiene resultado. Si lo
+   * cargó el rival, lo que corresponde es confirmarlo u objetarlo (T29);
+   * corregirlo es del organizador (T15).
+   */
+  /**
+   * Un partido de eliminación directa no puede terminar empatado sin
+   * decir cómo se definió: si no, la ronda siguiente no se puede armar.
+   */
+  LLAVE_EMPATADA_SIN_DEFINICION: {
+    httpStatus: 400,
+    mensaje:
+      'Es un partido de eliminación y terminó empatado: cargá cómo salieron los penales para saber quién pasa.',
+  },
+  RESULTADO_YA_CARGADO: {
+    httpStatus: 409,
+    mensaje:
+      'Este partido ya tiene resultado. Si lo cargó el otro equipo, confirmalo u objetalo; si hay que corregirlo, avisale a la organización del torneo.',
+  },
+  /**
    * `solo_organizador_carga_resultados` (`06`, D-07b). Va aparte de
    * `SIN_PERMISO` porque no es que a esta persona le falte un rol: es
    * una regla de **este** torneo, y en el de al lado la misma persona

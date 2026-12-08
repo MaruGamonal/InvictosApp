@@ -30,25 +30,41 @@ type Estado = { paso: 'formulario' } | { paso: 'enviando' } | { paso: 'error'; m
  */
 export type AccionPendienteDeLaUrl =
   | { tipo: 'seguir'; tipoSeguido: 'tournament' | 'team'; entidadId: string }
-  | { tipo: 'inscribir'; torneoId: string };
+  | { tipo: 'inscribir'; torneoId: string }
+  | { tipo: 'sumarme'; equipoId: string };
 
 interface Props {
   modoInicial: 'ingresar' | 'crear';
   accionPendiente?: AccionPendienteDeLaUrl | null;
+  /**
+   * La pantalla con sesión de la que se vino, ya validada como ruta
+   * interna (`lib/volverTrasIngresar`). Al ingresar se vuelve ahí en vez
+   * de a `/inicio`.
+   */
+  volverA?: string | null;
 }
 
 /** Mantiene la acción pendiente al alternar entre «Ingresar» y «Crear cuenta». */
-function conAccionPendiente(href: string, accion?: AccionPendienteDeLaUrl | null): string {
-  if (!accion) return href;
+function conAccionPendiente(
+  href: string,
+  accion?: AccionPendienteDeLaUrl | null,
+  volverA?: string | null,
+): string {
+  if (!accion) {
+    if (!volverA) return href;
+    return `${href}${href.includes('?') ? '&' : '?'}volverA=${encodeURIComponent(volverA)}`;
+  }
   const separador = href.includes('?') ? '&' : '?';
   const parametros =
     accion.tipo === 'seguir'
       ? `accion=seguir&tipoSeguido=${accion.tipoSeguido}&entidadId=${accion.entidadId}`
-      : `accion=inscribir&torneoId=${accion.torneoId}`;
+      : accion.tipo === 'sumarme'
+        ? `accion=sumarme&equipoId=${accion.equipoId}`
+        : `accion=inscribir&torneoId=${accion.torneoId}`;
   return `${href}${separador}${parametros}`;
 }
 
-export function FormularioIngreso({ modoInicial, accionPendiente }: Props) {
+export function FormularioIngreso({ modoInicial, accionPendiente, volverA = null }: Props) {
   const [estado, setEstado] = useState<Estado>({ paso: 'formulario' });
   const esCrear = modoInicial === 'crear';
   const [identificadorAcceso, setIdentificadorAcceso] = useState('');
@@ -143,7 +159,17 @@ export function FormularioIngreso({ modoInicial, accionPendiente }: Props) {
         return;
       }
 
-      window.location.assign(esCrear ? '/cuenta-creada' : '/inicio');
+      if (accionPendiente?.tipo === 'sumarme') {
+        // Se vuelve al equipo con `?sumarme=1` y el botón completa el
+        // pedido ahí, a la vista: si la cuenta todavía no está
+        // confirmada, es ahí donde tiene que enterarse.
+        window.location.assign(`/equipo/${accionPendiente.equipoId}?sumarme=1`);
+        return;
+      }
+
+      // Crear cuenta sigue yendo a confirmar el correo: sin eso no hay
+      // mucho que hacer en la pantalla de la que se vino.
+      window.location.assign(esCrear ? '/cuenta-creada' : (volverA ?? '/inicio'));
     } catch {
       setEstado({
         paso: 'error',
@@ -243,12 +269,12 @@ export function FormularioIngreso({ modoInicial, accionPendiente }: Props) {
         {esCrear ? (
           <>
             ¿Ya tenés cuenta?{' '}
-            <Link href={conAccionPendiente('/ingresar', accionPendiente)}>Ingresá</Link>
+            <Link href={conAccionPendiente('/ingresar', accionPendiente, volverA)}>Ingresá</Link>
           </>
         ) : (
           <>
             ¿No tenés cuenta?{' '}
-            <Link href={conAccionPendiente('/ingresar?modo=crear', accionPendiente)}>
+            <Link href={conAccionPendiente('/ingresar?modo=crear', accionPendiente, volverA)}>
               Creala en un momento
             </Link>
           </>

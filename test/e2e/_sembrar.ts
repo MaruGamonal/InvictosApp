@@ -61,6 +61,12 @@ export interface EscenarioSembrado {
     colaboradorId: string;
     /** Sin ningún vínculo: la cuenta contra la que se prueba que algo NO se puede. */
     ajenoId: string;
+    /**
+     * Con una invitación **pendiente** al equipo del capitán: es lo que
+     * abre `/equipo/[id]/invitacion` (UC-12). Cuenta aparte para no
+     * cambiarle el vínculo a ninguna de las otras.
+     */
+    invitadoId: string;
   };
 }
 
@@ -184,6 +190,12 @@ export async function sembrarEscenario(): Promise<EscenarioSembrado> {
     escenario.titular.contexto,
   );
 
+  const invitado = await crearUsuarioDePrueba('Invitada sin responder');
+  await invitarIntegrante(
+    { equipoId: local.equipoId, roles: ['player'], perfilId: invitado.perfilId },
+    local.capitan.contexto,
+  );
+
   // Un partido del equipo del capitán que todavía espera resultado: es
   // el que prueba el formulario de carga del capitán (`06`, D-07b).
   const { rows: pendiente } = await pool.query<{ id: string }>(
@@ -215,6 +227,7 @@ export async function sembrarEscenario(): Promise<EscenarioSembrado> {
       capitanId: local.capitan.usuarioId,
       colaboradorId: colaborador.usuarioId,
       ajenoId: ajeno.usuarioId,
+      invitadoId: invitado.usuarioId,
     },
   };
 

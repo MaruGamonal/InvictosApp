@@ -6,7 +6,13 @@ import { validarEntrada } from '@/lib/validacion';
 import { CONFIGURACION } from '@/lib/configuracion';
 import { verificarPermisoTorneo } from '@/lib/permisos';
 import { esErrorDeAplicacion } from '@/lib/errores';
-import { puedeResponderPorElEquipo, resolverEquipoQueResponde } from './_rival';
+import {
+  equipoQueObjetaCargaDelOrganizador,
+  puedeResponderPorElEquipo,
+  resolverEquipoQueResponde,
+  ventanaDeObjecionDelOrganizador,
+  yaTuvoObjecion,
+} from './_rival';
 import { puedeCargarPorAlgunEquipo } from './cargarResultado';
 import { ESTADOS_QUE_ESPERAN_RESULTADO } from '@/lib/marcador';
 
@@ -72,6 +78,17 @@ export interface JugadorHabilitado {
   numeroCamiseta: number | null;
 }
 
+/** Una corrección del marcador: lo que había antes, quién lo cambió y cuándo. */
+export interface CorreccionDeResultado {
+  golesLocalAnterior: number;
+  golesVisitanteAnterior: number;
+  penalesLocalAnterior: number | null;
+  penalesVisitanteAnterior: number | null;
+  /** `null` si la cambió el sistema o la cuenta ya no tiene perfil. */
+  corregidoPor: string | null;
+  fecha: string;
+}
+
 export interface PartidoDetallado {
   id: string;
   torneoId: string;
@@ -87,6 +104,17 @@ export interface PartidoDetallado {
   version: number;
   golesLocal: number | null;
   golesVisitante: number | null;
+  /**
+   * Por qué no se jugó (ganado por presentación, suspendido o anulado),
+   * si se cargó. `05` §5: a los rivales hay que poder explicarles por qué
+   * cambió su tabla por algo que ellos no hicieron.
+   */
+  motivoNoDisputado: string | null;
+  /** Sólo en una llave empatada: cómo se definió (el marcador no cambia). */
+  penalesLocal: number | null;
+  penalesVisitante: number | null;
+  /** Partido de eliminación directa: si termina empatado se define por penales. */
+  esEliminacion: boolean;
   local: EquipoDelPartido;
   visitante: EquipoDelPartido;
   fechaHoraProgramada: string | null;
@@ -102,12 +130,27 @@ export interface PartidoDetallado {
   /** Cuándo queda firme solo, si nadie responde. `null` si no aplica. */
   confirmaSoloEl: string | null;
   objecionAbierta: ObjecionAbierta | null;
+  /**
+   * Las correcciones del marcador, de la más vieja a la más nueva
+   * (`05` §5: "la corrección es visible y trazable — quién y cuándo").
+   * El marcador vigente es `golesLocal`/`golesVisitante`; esto es lo que
+   * hubo antes.
+   */
+  correcciones: CorreccionDeResultado[];
   /** El equipo que no cargó: el único que puede confirmar u objetar. */
   equipoQueRespondeId: string | null;
   /** Quien mira es capitán o delegado de ese equipo, y todavía se puede responder. */
   puedeResponder: boolean;
   /** Quien mira gestiona el torneo y hay una objeción esperando resolución. */
   puedeResolverObjecion: boolean;
+  /**
+   * `06` D-95: el resultado lo cargó el organizador (nació confirmado) y
+   * quien mira habla por alguno de los dos equipos: puede objetarlo
+   * mientras la ventana siga abierta. No hay "confirmar": ya cuenta.
+   */
+  puedeObjetarCargaDelOrganizador: boolean;
+  /** Hasta cuándo se puede objetar esa carga; `null` si no aplica o si es un relámpago (cierra al finalizar). */
+  objetableHasta: string | null;
   /**
    * Quiénes jugaron, los dos equipos juntos. Público: quién jugó un
    * partido es un hecho del partido, como el marcador.
@@ -151,6 +194,10 @@ interface Fila {
   version: number;
   goles_local: number | null;
   goles_visitante: number | null;
+  penales_local: number | null;
+  penales_visitante: number | null;
+  tipo_fase: 'league' | 'knockout';
+  motivo_no_disputado: string | null;
   equipo_local_id: string;
   equipo_local_nombre: string;
   equipo_local_escudo: string | null;
@@ -164,6 +211,8 @@ interface Fila {
   cargado_por_nombre: string | null;
   fecha_carga_resultado: Date | null;
   torneo_estado: string;
+  es_relampago: boolean;
+  fecha_confirmacion_resultado: Date | null;
   solo_organizador_carga_resultados: boolean;
   jugador_del_partido_perfil_id: string | null;
   jugador_del_partido_nombre: string | null;
@@ -179,7 +228,11 @@ export const obtenerPartido: Servicio<ObtenerPartidoInput, PartidoDetallado> = a
   const { rows } = await pool.query<Fila>(
     `SELECT p.id, p.torneo_id, t.nombre AS torneo_nombre, p.numero_fecha, p.estado,
             t.estado AS torneo_estado, t.solo_organizador_carga_resultados,
+            COALESCE((t.fecha_fin_estimada::date - t.fecha_inicio_estimada::date) <= 2, false)
+              AS es_relampago,
+            p.fecha_confirmacion_resultado,
             p.estado_resultado, p.version, p.goles_local, p.goles_visitante,
+            p.penales_local, p.penales_visitante, f.tipo_fase, p.motivo_no_disputado,
             p.equipo_local_id, el.nombre AS equipo_local_nombre, el.escudo_url AS equipo_local_escudo,
             p.equipo_visitante_id, ev.nombre AS equipo_visitante_nombre,
             ev.escudo_url AS equipo_visitante_escudo,
@@ -189,6 +242,7 @@ export const obtenerPartido: Servicio<ObtenerPartidoInput, PartidoDetallado> = a
             p.jugador_del_partido_perfil_id, jp.nombre_visible AS jugador_del_partido_nombre
      FROM partido p
      JOIN torneo t ON t.id = p.torneo_id
+     JOIN fase f ON f.id = p.fase_id
      JOIN equipo el ON el.id = p.equipo_local_id
      JOIN equipo ev ON ev.id = p.equipo_visitante_id
      LEFT JOIN sede s ON s.id = p.sede_id
@@ -265,6 +319,24 @@ export const obtenerPartido: Servicio<ObtenerPartidoInput, PartidoDetallado> = a
     ESTADOS_QUE_ESPERAN_RESULTADO.has(fila.estado) &&
     (await puedeCargarPorAlgunEquipo(contexto, fila.equipo_local_id, fila.equipo_visitante_id));
 
+  const { rows: correccionesRows } = await pool.query<{
+    goles_local_anterior: number;
+    goles_visitante_anterior: number;
+    penales_local_anterior: number | null;
+    penales_visitante_anterior: number | null;
+    corregido_por_nombre: string | null;
+    fecha_correccion: Date;
+  }>(
+    `SELECT c.goles_local_anterior, c.goles_visitante_anterior,
+            c.penales_local_anterior, c.penales_visitante_anterior,
+            pd.nombre_visible AS corregido_por_nombre, c.fecha_correccion
+     FROM correccion_resultado c
+     LEFT JOIN perfil_deportivo pd ON pd.usuario_id = c.corregido_por_usuario_id
+     WHERE c.partido_id = $1
+     ORDER BY c.fecha_correccion ASC`,
+    [fila.id],
+  );
+
   const { rows: alineados } = await pool.query<{
     perfil_id: string;
     nombre_visible: string;
@@ -322,6 +394,13 @@ export const obtenerPartido: Servicio<ObtenerPartidoInput, PartidoDetallado> = a
     }));
   }
 
+  const ventana = ventanaDeObjecionDelOrganizador(fila);
+  const puedeObjetarCargaDelOrganizador =
+    ventana.abierta &&
+    contexto.usuarioId !== null &&
+    (await equipoQueObjetaCargaDelOrganizador(pool, contexto, fila)) !== null &&
+    !(await yaTuvoObjecion(pool, fila.id));
+
   const confirmaSoloEl =
     fila.estado_resultado === 'loaded' && fila.fecha_carga_resultado
       ? new Date(
@@ -340,6 +419,12 @@ export const obtenerPartido: Servicio<ObtenerPartidoInput, PartidoDetallado> = a
     version: fila.version,
     golesLocal: fila.goles_local,
     golesVisitante: fila.goles_visitante,
+    motivoNoDisputado: ['walkover', 'postponed', 'cancelled'].includes(fila.estado)
+      ? fila.motivo_no_disputado
+      : null,
+    penalesLocal: fila.penales_local,
+    penalesVisitante: fila.penales_visitante,
+    esEliminacion: fila.tipo_fase === 'knockout',
     local: {
       id: fila.equipo_local_id,
       nombre: fila.equipo_local_nombre,
@@ -356,6 +441,14 @@ export const obtenerPartido: Servicio<ObtenerPartidoInput, PartidoDetallado> = a
     cargadoPor: fila.cargado_por_nombre,
     fechaCargaResultado: fila.fecha_carga_resultado?.toISOString() ?? null,
     confirmaSoloEl,
+    correcciones: correccionesRows.map((c) => ({
+      golesLocalAnterior: c.goles_local_anterior,
+      golesVisitanteAnterior: c.goles_visitante_anterior,
+      penalesLocalAnterior: c.penales_local_anterior,
+      penalesVisitanteAnterior: c.penales_visitante_anterior,
+      corregidoPor: c.corregido_por_nombre,
+      fecha: c.fecha_correccion.toISOString(),
+    })),
     objecionAbierta: objecion
       ? {
           motivo: objecion.motivo,
@@ -388,6 +481,8 @@ export const obtenerPartido: Servicio<ObtenerPartidoInput, PartidoDetallado> = a
     habilitados,
     equipoQueRespondeId: equipoQueResponde,
     puedeResponder,
+    puedeObjetarCargaDelOrganizador,
+    objetableHasta: puedeObjetarCargaDelOrganizador ? (ventana.hasta?.toISOString() ?? null) : null,
     puedeResolverObjecion,
   };
 };

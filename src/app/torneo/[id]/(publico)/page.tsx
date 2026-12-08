@@ -148,6 +148,19 @@ export default async function PaginaFichaTorneo({ params }: { params: Promise<{ 
         </div>
       )}
 
+      {/* UC-21: el motivo se guardaba y nadie lo leía. Un torneo que
+          desaparece sin explicación destruye la confianza en quien lo
+          organizaba (`05` §5). */}
+      {ficha.estado === 'cancelled' && ficha.motivoCancelacion && (
+        <section className={styles.destacado}>
+          <h2 className={styles.tituloSeccion}>Torneo cancelado</h2>
+          <p>
+            {obtenerEtiqueta('torneo.motivoCancelacion', ficha.motivoCancelacion).etiqueta}
+            {ficha.motivoCancelacionDetalle ? `: ${ficha.motivoCancelacionDetalle}` : '.'}
+          </p>
+        </section>
+      )}
+
       {ficha.estado === 'registration_open' && (
         <section className={styles.destacado}>
           <h2 className={styles.tituloSeccion}>Inscripciones abiertas</h2>

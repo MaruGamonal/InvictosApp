@@ -6,7 +6,15 @@ import { validarEntrada } from '@/lib/validacion';
 import { invalidarCacheEquipo, invalidarCacheTorneo } from '@/lib/cache';
 import { notificar } from '@/services/notificaciones/notificar';
 import { usuariosQueGestionanElTorneo } from '@/lib/permisos';
-import { puedeResponderPorElEquipo, resolverEquipoQueResponde } from './_rival';
+import {
+  COLUMNAS_PARA_OBJECION,
+  equipoQueObjetaCargaDelOrganizador,
+  puedeResponderPorElEquipo,
+  resolverEquipoQueResponde,
+  ventanaDeObjecionDelOrganizador,
+  yaTuvoObjecion,
+  type PartidoParaObjecion,
+} from './_rival';
 
 /**
  * T29 — El equipo rival objeta un resultado cargado por el otro.
@@ -47,16 +55,12 @@ export const disputarResultado: Servicio<DisputarResultadoInput, ResultadoObjeta
   if (!contexto.usuarioId) throw crearError('NO_AUTENTICADO');
 
   const pool = obtenerPool();
-  const { rows } = await pool.query<{
-    torneo_id: string;
-    equipo_local_id: string;
-    equipo_visitante_id: string;
-    estado_resultado: string;
-    cargado_por_usuario_id: string | null;
-  }>(
-    `SELECT torneo_id, equipo_local_id, equipo_visitante_id, estado_resultado,
-            cargado_por_usuario_id
-     FROM partido WHERE id = $1`,
+  const { rows } = await pool.query<
+    PartidoParaObjecion & { torneo_id: string; cargado_por_usuario_id: string | null }
+  >(
+    `SELECT ${COLUMNAS_PARA_OBJECION}, p.torneo_id, p.cargado_por_usuario_id
+     FROM partido p JOIN torneo t ON t.id = p.torneo_id
+     WHERE p.id = $1`,
     [datos.partidoId],
   );
   const partido = rows[0];
@@ -64,16 +68,32 @@ export const disputarResultado: Servicio<DisputarResultadoInput, ResultadoObjeta
 
   // El permiso vive acá y no en la ruta ni en la pantalla: esconder el
   // botón no impide que a la API se le pegue directo.
-  const equipoQueResponde = await resolverEquipoQueResponde(pool, partido);
-  if (!equipoQueResponde) throw crearError('SIN_PERMISO');
-  if (!(await puedeResponderPorElEquipo(pool, contexto, equipoQueResponde))) {
-    throw crearError('SIN_PERMISO');
+  //
+  // Dos caminos (`06`, D-95):
+  // - lo cargó un capitán y está `loaded`: objeta **el rival** de quien
+  //   cargó, mientras siga esperando respuesta;
+  // - lo cargó el organizador y nació `confirmed`: objeta **cualquiera
+  //   de los dos equipos**, dentro de la ventana (72 h, o hasta que
+  //   finalice un relámpago) y si no hubo ya una objeción resuelta.
+  // Un resultado confirmado por el rival o por el plazo no se reabre
+  // desde acá: eso lo corrige el organizador.
+  let equipoQueObjeta: string;
+  if (partido.estado_resultado === 'loaded') {
+    const equipoQueResponde = await resolverEquipoQueResponde(pool, partido);
+    if (!equipoQueResponde) throw crearError('SIN_PERMISO');
+    if (!(await puedeResponderPorElEquipo(pool, contexto, equipoQueResponde))) {
+      throw crearError('SIN_PERMISO');
+    }
+    equipoQueObjeta = equipoQueResponde;
+  } else {
+    const equipo = await equipoQueObjetaCargaDelOrganizador(pool, contexto, partido);
+    if (!equipo) throw crearError('SIN_PERMISO');
+    if (!ventanaDeObjecionDelOrganizador(partido).abierta) {
+      throw crearError('RESULTADO_NO_OBJETABLE');
+    }
+    if (await yaTuvoObjecion(pool, datos.partidoId)) throw crearError('RESULTADO_NO_OBJETABLE');
+    equipoQueObjeta = equipo;
   }
-
-  // Sólo se objeta lo que todavía está esperando respuesta. Un
-  // resultado ya confirmado —por el rival o por el plazo— no se
-  // reabre desde acá: eso lo corrige el organizador.
-  if (partido.estado_resultado !== 'loaded') throw crearError('RESULTADO_NO_OBJETABLE');
 
   const { rows: abiertas } = await pool.query(
     `SELECT 1 FROM disputa_resultado WHERE partido_id = $1 AND estado = 'open' LIMIT 1`,
@@ -93,18 +113,19 @@ export const disputarResultado: Servicio<DisputarResultadoInput, ResultadoObjeta
       `INSERT INTO disputa_resultado (partido_id, presentada_por_usuario_id, equipo_id, motivo)
        VALUES ($1, $2, $3, $4)
        RETURNING id`,
-      [datos.partidoId, contexto.usuarioId, equipoQueResponde, datos.motivo],
+      [datos.partidoId, contexto.usuarioId, equipoQueObjeta, datos.motivo],
     );
     disputaId = creadas[0]!.id;
 
     const { rows: actualizados } = await cliente.query(
       `UPDATE partido SET estado_resultado = 'disputed', version = version + 1
-       WHERE id = $1 AND estado_resultado = 'loaded'
+       WHERE id = $1 AND estado_resultado = $2
        RETURNING id`,
-      [datos.partidoId],
+      [datos.partidoId, partido.estado_resultado],
     );
-    // Alguien confirmó el resultado entre la lectura de arriba y este
-    // UPDATE. La objeción llegó tarde y no se guarda a medias.
+    // Alguien confirmó o corrigió el resultado entre la lectura de
+    // arriba y este UPDATE. La objeción llegó tarde y no se guarda a
+    // medias.
     if (actualizados.length === 0) throw crearError('RESULTADO_NO_OBJETABLE');
 
     await cliente.query('COMMIT');

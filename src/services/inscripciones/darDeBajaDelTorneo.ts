@@ -8,6 +8,7 @@ import { verificarPermisoEquipo, verificarPermisoTorneo } from '@/lib/permisos';
 import { invalidarCacheEquipo, invalidarCacheTorneo } from '@/lib/cache';
 import { aplicarEfectoAUnEquipo } from '@/services/posiciones/_recalcularPosicion';
 import { promoverListaDeEspera } from './_cupo';
+import { obtenerEtiqueta } from '@/lib/etiquetas';
 
 /**
  * UC-28 — Dar de baja a un equipo del torneo, con dos iniciadores que
@@ -161,11 +162,25 @@ export const darDeBajaDelTorneo: Servicio<
       ],
     );
 
-    if (inscripcion.estado === 'approved' && torneo.estado !== 'in_progress') {
+    // Lo que decide qué pasa con sus partidos no es el estado del torneo
+    // sino **si ya tiene fixture**. Antes se miraba `in_progress`: con el
+    // torneo suspendido, o con el fixture confirmado y todavía sin
+    // empezar, el equipo que se fue quedaba en el fixture con sus
+    // partidos pendientes —y encima se promovía a alguien de la lista de
+    // espera que no estaba en ese fixture—.
+    const { rows: conFixture } = await cliente.query(
+      `SELECT 1 FROM partido
+       WHERE torneo_id = $1 AND (equipo_local_id = $2 OR equipo_visitante_id = $2)
+       LIMIT 1`,
+      [datos.torneoId, datos.equipoId],
+    );
+    const yaTieneFixture = conFixture.length > 0;
+
+    if (inscripcion.estado === 'approved' && !yaTieneFixture) {
       equipoPromovidoDeListaDeEspera = await promoverListaDeEspera(cliente, datos.torneoId);
     }
 
-    if (inscripcion.estado === 'approved' && torneo.estado === 'in_progress') {
+    if (inscripcion.estado === 'approved' && yaTieneFixture) {
       const { rows: partidos } = await cliente.query<FilaPartidoPendiente>(
         `SELECT id, grupo_id, equipo_local_id, equipo_visitante_id
          FROM partido
@@ -173,6 +188,14 @@ export const darDeBajaDelTorneo: Servicio<
            AND (equipo_local_id = $3 OR equipo_visitante_id = $3)`,
         [datos.torneoId, ESTADOS_PENDIENTES_DE_RESOLUCION, datos.equipoId],
       );
+
+      // Lo lee cualquiera que abra el partido (`05` §5: explicárselo a los
+      // rivales). Antes guardaba el código crudo — "(motivo: withdrew)".
+      const { rows: equipoRows } = await cliente.query<{ nombre: string }>(
+        'SELECT nombre FROM equipo WHERE id = $1',
+        [datos.equipoId],
+      );
+      const motivoNoDisputado = `${equipoRows[0]?.nombre ?? 'Un equipo'} se dio de baja del torneo. Motivo: ${obtenerEtiqueta('inscripcion.motivoEstado', datos.motivo).etiqueta}.`;
 
       for (const partido of partidos) {
         const seAnula = torneo.partidos_pendientes_por_abandono === 'anulados';
@@ -202,7 +225,7 @@ export const darDeBajaDelTorneo: Servicio<
           [
             partido.id,
             seAnula ? 'cancelled' : 'walkover',
-            `El equipo rival se dio de baja del torneo (motivo: ${datos.motivo}).`,
+            motivoNoDisputado,
             golesLocal,
             golesVisitante,
             seAnula ? 'pending' : 'confirmed',

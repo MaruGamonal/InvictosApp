@@ -17,6 +17,7 @@ import { BotonArchivarEquipo } from './BotonArchivarEquipo';
 import { PanelDejarEquipo } from './PanelDejarEquipo';
 import styles from './pagina.module.css';
 import { CabeceraDeTarea } from '@/components/CabeceraDeTarea';
+import { rutaDeIngreso } from '@/lib/volverTrasIngresar';
 
 export const metadata: Metadata = { title: conNombreProducto('Gestionar equipo') };
 
@@ -42,7 +43,7 @@ export default async function PaginaGestionarEquipo({
 }) {
   const { id } = await params;
   const contexto = await construirContexto();
-  if (!contexto.usuarioId) redirect('/ingresar');
+  if (!contexto.usuarioId) redirect(rutaDeIngreso(`/equipo/${id}/gestionar`));
 
   const perfil = await obtenerMiPerfil(undefined, contexto);
   const roles = await obtenerRolesEnEquipo(perfil.id, id);
