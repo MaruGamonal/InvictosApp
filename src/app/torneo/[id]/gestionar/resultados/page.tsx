@@ -5,12 +5,20 @@ import { EstadoVacio } from '@/components/EstadoVacio';
 import { Badge } from '@/components/Badge';
 import { ESTADOS_QUE_ESPERAN_RESULTADO } from '@/lib/marcador';
 import { obtenerGestionCacheada } from '../_datos';
-import { PanelResultados } from '../PanelResultados';
+import { cuandoYDonde, ordenarParaCargar } from './_formatoPartido';
 import styles from './pagina.module.css';
 
 export const metadata: Metadata = { title: conNombreProducto('Resultados del torneo') };
 
-/** UC-31 — Cargar resultados pendientes y ver los ya cargados. */
+/**
+ * UC-31 — Los partidos que esperan resultado y los ya cargados.
+ *
+ * Cada pendiente es una tarjeta que se toca entera y lleva a su propia
+ * pantalla de carga. Antes cada tarjeta tenía el formulario completo
+ * —marcador, figura, goleadores, "No se jugó"—, y con dos partidos ya
+ * no entraban en la pantalla: el árbitro, en medio de la fecha, tenía
+ * que buscar el suyo entre campos (reportado con captura).
+ */
 export default async function PaginaResultados({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const gestion = await obtenerGestionCacheada(id);
@@ -61,10 +69,29 @@ export default async function PaginaResultados({ params }: { params: Promise<{ i
       {gestion.estado === 'in_progress' ? (
         <div>
           <span className={styles.tituloSeccion}>Pendientes</span>
-          <PanelResultados
-            partidos={partidosSinJugar}
-            elegiblesPorEquipo={gestion.elegiblesPorEquipo}
-          />
+          {partidosSinJugar.length === 0 ? (
+            <EstadoVacio mensaje="No hay partidos sin resultado." />
+          ) : (
+            <div className={styles.lista}>
+              {ordenarParaCargar(partidosSinJugar).map((partido) => (
+                <Link
+                  key={partido.id}
+                  href={`/torneo/${id}/gestionar/resultados/${partido.id}`}
+                  className={styles.tarjetaPendiente}
+                >
+                  <span className={styles.contextoPendiente}>{cuandoYDonde(partido)}</span>
+                  <span className={styles.equiposPendiente}>
+                    <span>{partido.equipoLocalNombre}</span>
+                    <span className={styles.contraPendiente}>vs</span>
+                    <span>{partido.equipoVisitanteNombre}</span>
+                  </span>
+                  <span className={styles.accionPendiente} aria-hidden>
+                    Cargar ›
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       ) : (
         <p className={styles.avisoEstado}>

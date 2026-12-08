@@ -1,0 +1,161 @@
+/* Carga de un resultado, en la cancha: botones grandes, un toque por
+   dato, y lo opcional cerrado y abajo. */
+
+.carga {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* El marcador elegido, grande: se lee al sol antes de guardar. */
+.marcador {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-tarjeta);
+  padding: 16px 12px;
+}
+
+.nombreMarcador {
+  font: 700 14px/1.25 var(--fuente-texto);
+  color: var(--color-texto);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.numerosMarcador {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 44px;
+  line-height: 1;
+  color: var(--color-texto);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+.separadorMarcador {
+  color: var(--color-texto-terciario);
+}
+
+.selector {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.etiquetaEquipo {
+  font: 700 14px/1.3 var(--fuente-texto);
+  color: var(--color-texto);
+}
+
+/* Seis por renglón: a 360px cada botón mide unos 50px, más que los 44
+   del mínimo (`05`, 2.1), con dedo y apuro. */
+.grillaGoles {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.gol,
+.golElegido {
+  min-height: 52px;
+  border-radius: var(--radio-campo);
+  font: 700 22px/1 var(--fuente-texto);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+  cursor: pointer;
+}
+
+.gol {
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  border: 1.5px solid var(--borde-neutro);
+}
+
+/* Elegido: relleno de acento, y además `aria-pressed` y el marcador de
+   arriba lo dicen, así que no depende sólo del color (`08`, 11.10). */
+.golElegido {
+  background: var(--acento);
+  color: var(--acento-texto-sobre);
+  border: 1.5px solid var(--acento);
+}
+
+.gol:last-child,
+.golElegido:last-child {
+  font-size: 15px;
+}
+
+.gol:disabled,
+.golElegido:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.campoMuchos {
+  min-height: 52px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  border: 1.5px solid var(--borde-neutro);
+  border-radius: var(--radio-campo);
+  padding: 0 14px;
+  font: 700 22px/1 var(--fuente-texto);
+}
+
+.botonGuardar,
+.botonGuardarChico {
+  background: var(--acento);
+  color: var(--acento-texto-sobre);
+  border: none;
+  border-radius: var(--radio-boton);
+  cursor: pointer;
+}
+
+.botonGuardar {
+  min-height: 56px;
+  font: 700 17px/1 var(--fuente-texto);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+.botonGuardarChico {
+  min-height: 44px;
+  padding: 0 18px;
+  font: 700 13px/1 var(--fuente-texto);
+}
+
+.botonGuardar:disabled,
+.botonGuardarChico:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Lo opcional: separado, con peso de acción secundaria. */
+.opcionales {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1px solid var(--borde-sutil);
+  padding-top: 14px;
+}
+
+.botonOpcional {
+  min-height: 44px;
+  background: none;
+  color: var(--color-texto);
+  border: 1.5px solid var(--borde-neutro);
+  border-radius: var(--radio-campo);
+  padding: 0 14px;
+  font: 700 13px/1 var(--fuente-texto);
+  cursor: pointer;
+}
+
+.detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

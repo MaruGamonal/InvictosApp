@@ -355,6 +355,10 @@
 }
 
 .campoJugadorDelPartido select {
+  /* Fondo explícito: sin él tomaba el gris nativo del navegador, distinto
+     de los campos de texto (revisión de diseño). */
+  background: var(--color-superficie);
+  color: var(--color-texto);
   min-height: 44px;
   font-weight: 400;
   border: 1px solid var(--borde-neutro);
@@ -386,6 +390,10 @@
 }
 
 .filaEvento select {
+  /* Fondo explícito: sin él tomaba el gris nativo del navegador, distinto
+     de los campos de texto (revisión de diseño). */
+  background: var(--color-superficie);
+  color: var(--color-texto);
   min-height: 44px;
   border: 1px solid var(--borde-neutro);
   border-radius: var(--radio-campo);
