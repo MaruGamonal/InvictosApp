@@ -346,83 +346,6 @@
   font-feature-settings: 'tnum';
 }
 
-.campoJugadorDelPartido {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.campoJugadorDelPartido select {
-  /* Fondo explícito: sin él tomaba el gris nativo del navegador, distinto
-     de los campos de texto (revisión de diseño). */
-  background: var(--color-superficie);
-  color: var(--color-texto);
-  min-height: 44px;
-  font-weight: 400;
-  border: 1px solid var(--borde-neutro);
-  border-radius: var(--radio-campo);
-  padding: 8px;
-  font-family: var(--fuente-texto);
-  font-size: 14px;
-}
-
-.eventos {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.listaEventos {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.filaEvento {
-  display: flex;
-  /* El renglón se parte cuando no entra: en un teléfono, "quién" se
-     queda con una línea entera y el tipo baja con la ×. Ver abajo. */
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.filaEvento select {
-  /* Fondo explícito: sin él tomaba el gris nativo del navegador, distinto
-     de los campos de texto (revisión de diseño). */
-  background: var(--color-superficie);
-  color: var(--color-texto);
-  min-height: 44px;
-  border: 1px solid var(--borde-neutro);
-  border-radius: var(--radio-campo);
-  padding: 7px 8px;
-  font-family: var(--fuente-texto);
-  font-size: 13px;
-  min-width: 0;
-}
-
-/**
- * Los dos desplegables no piden lo mismo. En uno va "7 · Lucía
- * Martínez" —el número y el nombre completo, que es como el árbitro
- * busca a la persona— y en el otro una palabra: "Gol", "Amarilla".
- * Con `flex: 1 1 0` los dos se repartían el ancho en partes iguales y
- * en un teléfono el nombre se cortaba a la mitad ("1 · Ramiro Díaz [ DE").
- *
- * La base que pide cada uno es lo que arregla eso sin un breakpoint:
- * las dos juntas no entran en 390px, así que el renglón se parte y el
- * nombre se lleva la línea entera; en una pantalla ancha entran las
- * dos y vuelven a un solo renglón.
- */
-.filaEvento select:first-of-type {
-  flex: 1 1 14rem;
-}
-
-.filaEvento select + select {
-  flex: 1 1 8rem;
-}
-
 .formularioChico button[type='submit'] {
   /* 44px (`05`, 2.1): "Guardar cambios", "Guardar reglas"… medían 38. */
   min-height: 44px;
@@ -547,46 +470,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
-}
-
-/* UC-33 — Registrar que un partido no se jugó. Va abajo de todo y como
-   acción secundaria: lo habitual es que se haya jugado, y la carga del
-   resultado es lo que tiene que quedar a la vista primero. */
-.noDisputado {
-  border-top: 1px solid var(--borde-sutil);
-  padding-top: 10px;
-}
-
-.formNoDisputado {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.formNoDisputado label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font: 600 12px/1 var(--fuente-texto);
-  color: var(--color-texto-secundario);
-}
-
-.formNoDisputado select,
-.formNoDisputado input {
-  /* 44px de área táctil (`08`, sección 10). */
-  min-height: 44px;
-  padding: 0 10px;
-  font: 400 15px/1 var(--fuente-texto);
-  color: var(--color-texto);
-  background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-boton);
-}
-
-.filaBotonesNoDisputado {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 /* ---- Orden de desempate de la tabla ---- */
