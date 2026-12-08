@@ -12,6 +12,11 @@
  * una fila con el marcador anterior y el nuevo, quién y cuándo. Sólo
  * correcciones: la primera carga no es un cambio de nada.
  *
+ * Idempotente y con fecha posterior a la original (`1796162020331_…`)
+ * por la misma razón que `penales-en-partidos-de-llave`: en la base de
+ * pruebas compartida la tabla ya existe de cuando corrió con el nombre
+ * anterior, y ese nombre quedaba antes de migraciones ya aplicadas.
+ *
  * Nace sin permisos para `anon`/`authenticated` por los default
  * privileges que cierra `cerrar-permisos-de-los-roles-publicos`.
  *
@@ -19,7 +24,7 @@
  */
 export const up = (pgm) => {
   pgm.sql(`
-    CREATE TABLE correccion_resultado (
+    CREATE TABLE IF NOT EXISTS correccion_resultado (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       partido_id uuid NOT NULL REFERENCES partido(id),
       goles_local_anterior integer NOT NULL,
@@ -33,7 +38,7 @@ export const up = (pgm) => {
       corregido_por_usuario_id uuid REFERENCES usuario(id),
       fecha_correccion timestamptz NOT NULL DEFAULT now()
     );
-    CREATE INDEX correccion_resultado_partido ON correccion_resultado (partido_id, fecha_correccion);
+    CREATE INDEX IF NOT EXISTS correccion_resultado_partido ON correccion_resultado (partido_id, fecha_correccion);
   `);
 };
 
