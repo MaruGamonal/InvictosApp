@@ -47,6 +47,48 @@ export interface CargaDeResultadoProps {
 
 type TipoEvento = 'goal' | 'own_goal' | 'yellow_card' | 'red_card';
 
+/**
+ * Qué se anota al tocar a alguien de la planilla: un evento (gol,
+ * tarjeta, gol en contra) o la figura. Se elige una vez y queda: tres
+ * goles del mismo equipo son tres toques seguidos, sin volver a elegir.
+ */
+type Anotacion = TipoEvento | 'figura';
+
+const ETIQUETA_ANOTACION: Record<Anotacion, string> = {
+  goal: 'Gol',
+  yellow_card: 'Amarilla',
+  red_card: 'Roja',
+  figura: 'Figura',
+  own_goal: 'En contra',
+};
+
+/**
+ * El color y el ícono de cada cosa que se anota, los de la cancha: la
+ * tarjeta amarilla es amarilla y la roja, roja. Se reconoce de un
+ * vistazo, sin leer, y el mismo color sigue en la cuenta de cada
+ * jugador y en la lista de lo anotado.
+ */
+const CLASE_ANOTACION: Record<Anotacion, string> = {
+  goal: styles.tipoGol!,
+  yellow_card: styles.tipoAmarilla!,
+  red_card: styles.tipoRoja!,
+  figura: styles.tipoFigura!,
+  own_goal: styles.tipoEnContra!,
+};
+
+function IconoAnotacion({ tipo }: { tipo: Anotacion }) {
+  return <span className={`${styles.icono} ${CLASE_ANOTACION[tipo]}`} aria-hidden />;
+}
+
+const INDICACION: Record<Anotacion, string> = {
+  goal: 'Tocá a quien hizo el gol. Dos goles, dos toques.',
+  yellow_card: 'Tocá a quien vio la amarilla.',
+  red_card: 'Tocá a quien vio la roja.',
+  figura: 'Tocá al jugador del partido.',
+  own_goal: 'Tocá a quien hizo el gol en contra: cuenta para el otro equipo.',
+};
+
+/** Cómo se lee cada evento en la lista de anotados. */
 const ETIQUETA_TIPO_EVENTO: Record<TipoEvento, string> = {
   goal: 'Gol',
   own_goal: 'Gol en contra',
@@ -61,20 +103,15 @@ interface EventoForm {
   tipoEvento: TipoEvento;
 }
 
-/** UC-33 — Las tres cosas que le pueden pasar a un partido que no se jugó (`04`, 4.6). */
-type Resolucion = 'postponed' | 'walkover' | 'cancelled';
-
-const ETIQUETA_RESOLUCION: Record<Resolucion, string> = {
-  postponed: 'Suspendido',
-  walkover: 'Ganado por presentación',
-  cancelled: 'Anulado',
-};
-
-interface NoDisputadoForm {
-  resolucion: Resolucion;
-  equipoGanadorId: string;
-  motivo: string;
-}
+/**
+ * UC-33 — Lo que le puede pasar a un partido que no se jugó (`04`,
+ * 4.6). La presentación ya trae el ganador: un toque en vez de elegir
+ * "presentación" y después el equipo.
+ */
+type QuePaso =
+  | { resolucion: 'postponed' }
+  | { resolucion: 'cancelled' }
+  | { resolucion: 'walkover'; equipoGanadorId: string };
 
 /** Los goles que se eligen de un toque. Más que esto es raro y va por "Más". */
 const GOLES_DE_UN_TOQUE = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -160,6 +197,195 @@ function SelectorDeGoles({
 }
 
 /**
+ * La planilla, a toques: se elige qué se anota (gol, tarjeta, figura)
+ * y se toca a la persona. Antes eran dos desplegables y un botón por
+ * cada gol —quién, qué, agregar—; ahora un gol es un toque.
+ */
+function PlanillaDelPartido({
+  partido,
+  elegiblesPorEquipo,
+  eventos,
+  setEventos,
+  jugadorDelPartido,
+  setJugadorDelPartido,
+  deshabilitado,
+}: {
+  partido: PartidoACargar;
+  elegiblesPorEquipo: Record<string, IntegranteElegible[]>;
+  eventos: EventoForm[];
+  setEventos: (cambio: (actual: EventoForm[]) => EventoForm[]) => void;
+  jugadorDelPartido: string;
+  setJugadorDelPartido: (perfilId: string) => void;
+  deshabilitado: boolean;
+}) {
+  const [anotacion, setAnotacion] = useState<Anotacion>('goal');
+  const idIndicacion = useId();
+  const equipos = [
+    { id: partido.equipoLocalId, nombre: partido.equipoLocalNombre },
+    { id: partido.equipoVisitanteId, nombre: partido.equipoVisitanteNombre },
+  ];
+  const todos = equipos.flatMap((equipo) =>
+    (elegiblesPorEquipo[equipo.id] ?? []).map((persona) => ({ ...persona, equipo })),
+  );
+  const hayJugadores = todos.some((persona) => persona.rolEnTorneo === 'player');
+  // Al cuerpo técnico sólo se le anotan tarjetas; la figura y los goles
+  // son de jugadores.
+  const soloJugadores = anotacion !== 'yellow_card' && anotacion !== 'red_card';
+  const anotaciones = (Object.keys(ETIQUETA_ANOTACION) as Anotacion[]).filter(
+    (tipo) => tipo !== 'figura' || hayJugadores,
+  );
+  const figura = todos.find((persona) => persona.perfilId === jugadorDelPartido);
+
+  function tocar(equipoId: string, perfilId: string) {
+    if (anotacion === 'figura') {
+      // Tocar a la figura otra vez la saca: es una sola.
+      setJugadorDelPartido(perfilId === jugadorDelPartido ? '' : perfilId);
+      return;
+    }
+    setEventos((actual) => [
+      ...actual,
+      { clave: `${Date.now()}-${Math.random()}`, equipoId, perfilId, tipoEvento: anotacion },
+    ]);
+  }
+
+  function nombreDe(perfilId: string): string {
+    const persona = todos.find((p) => p.perfilId === perfilId);
+    return persona ? conNumero(persona) : '';
+  }
+
+  return (
+    <div className={styles.detalle}>
+      <div role="group" aria-label="Qué anotás" className={styles.anotaciones}>
+        {anotaciones.map((tipo) => (
+          <button
+            key={tipo}
+            type="button"
+            className={`${tipo === anotacion ? styles.anotacionElegida : styles.anotacion} ${CLASE_ANOTACION[tipo]}`}
+            aria-pressed={tipo === anotacion}
+            onClick={() => setAnotacion(tipo)}
+            disabled={deshabilitado}
+          >
+            <IconoAnotacion tipo={tipo} />
+            {ETIQUETA_ANOTACION[tipo]}
+          </button>
+        ))}
+      </div>
+      <p id={idIndicacion} className={styles.indicacion}>
+        {INDICACION[anotacion]}
+      </p>
+
+      {equipos.map((equipo) => {
+        const personas = (elegiblesPorEquipo[equipo.id] ?? []).filter(
+          (persona) => !soloJugadores || persona.rolEnTorneo === 'player',
+        );
+        if (personas.length === 0) return null;
+        return (
+          <div
+            key={equipo.id}
+            role="group"
+            aria-label={equipo.nombre}
+            aria-describedby={idIndicacion}
+            className={styles.equipoPlanilla}
+          >
+            <span className={styles.tituloEquipoPlanilla}>{equipo.nombre}</span>
+            <div className={styles.grillaPersonas}>
+              {personas.map((persona) => {
+                const cuenta =
+                  anotacion === 'figura'
+                    ? 0
+                    : eventos.filter(
+                        (e) => e.perfilId === persona.perfilId && e.tipoEvento === anotacion,
+                      ).length;
+                const esFigura = anotacion === 'figura' && persona.perfilId === jugadorDelPartido;
+                return (
+                  <button
+                    key={persona.perfilId}
+                    type="button"
+                    className={esFigura ? styles.personaElegida : styles.persona}
+                    aria-pressed={anotacion === 'figura' ? esFigura : undefined}
+                    aria-label={`${conNumero(persona)}${persona.rolEnTorneo === 'coach' ? ' (DT)' : ''}`}
+                    onClick={() => tocar(equipo.id, persona.perfilId)}
+                    disabled={deshabilitado}
+                  >
+                    {persona.numeroCamiseta !== null && (
+                      <span className={styles.numeroPersona}>{persona.numeroCamiseta}</span>
+                    )}
+                    <span className={styles.nombrePersona}>
+                      {persona.rolEnTorneo === 'coach'
+                        ? `DT ${persona.nombreVisible}`
+                        : persona.nombreVisible}
+                    </span>
+                    {/* Cuántos lleva de lo que se está anotando; la lista
+                        de abajo lo dice entero para el lector de pantalla. */}
+                    {cuenta > 0 && (
+                      <span
+                        className={`${styles.cuentaPersona} ${CLASE_ANOTACION[anotacion]}`}
+                        aria-hidden
+                      >
+                        {cuenta}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+
+      {(eventos.length > 0 || figura) && (
+        <div className={styles.anotados}>
+          <span className={styles.tituloEquipoPlanilla}>Anotado</span>
+          <ul className={styles.listaAnotados}>
+            {figura && (
+              <li className={styles.filaAnotado}>
+                <span className={styles.textoAnotado}>
+                  <IconoAnotacion tipo="figura" />
+                  <span>
+                    <strong>Figura</strong> · {conNumero(figura)}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className={styles.quitar}
+                  aria-label={`Quitar figura: ${conNumero(figura)}`}
+                  onClick={() => setJugadorDelPartido('')}
+                  disabled={deshabilitado}
+                >
+                  ×
+                </button>
+              </li>
+            )}
+            {eventos.map((evento) => (
+              <li key={evento.clave} className={styles.filaAnotado}>
+                <span className={styles.textoAnotado}>
+                  <IconoAnotacion tipo={evento.tipoEvento} />
+                  <span>
+                    <strong>{ETIQUETA_TIPO_EVENTO[evento.tipoEvento]}</strong> ·{' '}
+                    {nombreDe(evento.perfilId)}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className={styles.quitar}
+                  aria-label={`Quitar ${ETIQUETA_TIPO_EVENTO[evento.tipoEvento].toLowerCase()}: ${nombreDe(evento.perfilId)}`}
+                  onClick={() =>
+                    setEventos((actual) => actual.filter((e) => e.clave !== evento.clave))
+                  }
+                  disabled={deshabilitado}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
  * UC-31 — Cargar el resultado de un partido, pensado para quien está en
  * la cancha con el partido recién terminado: el árbitro o el planillero,
  * con una mano.
@@ -169,30 +395,26 @@ function SelectorDeGoles({
  * repiten lo elegido, así que no hace falta una confirmación aparte —
  * sería un cuarto toque.
  *
- * Goleadores, tarjetas, figura y "No se jugó" siguen acá, pero cerrados
- * y abajo: son opcionales, y antes ocupaban la mitad de cada tarjeta de
- * la lista y escondían la acción principal.
+ * Lo demás también va a toques, sin desplegables ni teclado: la
+ * planilla (un toque por gol o tarjeta) y "No se jugó" (qué pasó y
+ * guardar). Queda cerrado y abajo porque es opcional.
  */
 export function CargaDeResultado({ torneoId, partido, elegiblesPorEquipo }: CargaDeResultadoProps) {
   const router = useRouter();
   const avisos = useAvisos();
-  const idBase = useId();
   const [golesLocal, setGolesLocal] = useState<number | null>(null);
   const [golesVisitante, setGolesVisitante] = useState<number | null>(null);
   const [eventos, setEventos] = useState<EventoForm[]>([]);
   const [jugadorDelPartido, setJugadorDelPartido] = useState('');
   const [detalleAbierto, setDetalleAbierto] = useState(false);
-  const [noDisputado, setNoDisputado] = useState<NoDisputadoForm | null>(null);
+  const [noSeJugoAbierto, setNoSeJugoAbierto] = useState(false);
+  const [quePaso, setQuePaso] = useState<QuePaso | null>(null);
+  const [motivo, setMotivo] = useState('');
   const [enviando, setEnviando] = useState(false);
 
-  const elegiblesLocal = elegiblesPorEquipo[partido.equipoLocalId] ?? [];
-  const elegiblesVisitante = elegiblesPorEquipo[partido.equipoVisitanteId] ?? [];
-  const hayElegibles = elegiblesLocal.length > 0 || elegiblesVisitante.length > 0;
-  const jugadoresLocal = elegiblesLocal.filter((persona) => persona.rolEnTorneo === 'player');
-  const jugadoresVisitante = elegiblesVisitante.filter(
-    (persona) => persona.rolEnTorneo === 'player',
-  );
-  const hayJugadores = jugadoresLocal.length > 0 || jugadoresVisitante.length > 0;
+  const hayElegibles =
+    (elegiblesPorEquipo[partido.equipoLocalId] ?? []).length > 0 ||
+    (elegiblesPorEquipo[partido.equipoVisitanteId] ?? []).length > 0;
 
   const marcadorCompleto = golesLocal !== null && golesVisitante !== null;
   const faltan =
@@ -204,6 +426,7 @@ export function CargaDeResultado({ torneoId, partido, elegiblesPorEquipo }: Carg
           ? `Faltan los goles de ${partido.equipoVisitanteNombre}.`
           : null;
   const idMotivoGuardar = `motivo-guardar-${partido.id}`;
+  const idMotivoNoSeJugo = `motivo-no-se-jugo-${partido.id}`;
   // UC-34 — avisa, no bloquea: el botón de guardar sigue igual.
   const descuadre = marcadorCompleto
     ? descuadreDeGoles(eventos, partido.equipoLocalId, partido.equipoVisitanteId, {
@@ -211,49 +434,27 @@ export function CargaDeResultado({ torneoId, partido, elegiblesPorEquipo }: Carg
         visitante: golesVisitante,
       })
     : null;
-  const faltaGanador = noDisputado?.resolucion === 'walkover' && !noDisputado.equipoGanadorId;
   const volverALaLista = `/torneo/${torneoId}/gestionar/resultados`;
 
-  function rolDe(equipoId: string, perfilId: string): 'player' | 'coach' | undefined {
-    return elegiblesPorEquipo[equipoId]?.find((persona) => persona.perfilId === perfilId)
-      ?.rolEnTorneo;
-  }
-
-  function tiposPermitidos(equipoId: string, perfilId: string): TipoEvento[] {
-    const rol = rolDe(equipoId, perfilId);
-    if (rol === 'coach') return ['yellow_card', 'red_card'];
-    if (rol === 'player') return ['goal', 'own_goal', 'yellow_card', 'red_card'];
-    return [];
-  }
-
-  function agregarEvento() {
-    const primerElegible = elegiblesLocal[0] ?? elegiblesVisitante[0];
-    if (!primerElegible) return;
-    const equipoId = elegiblesLocal.includes(primerElegible)
-      ? partido.equipoLocalId
-      : partido.equipoVisitanteId;
-    const tipos = tiposPermitidos(equipoId, primerElegible.perfilId);
-    setEventos((actual) => [
-      ...actual,
-      {
-        clave: `${Date.now()}-${Math.random()}`,
-        equipoId,
-        perfilId: primerElegible.perfilId,
-        tipoEvento: tipos[0] ?? 'goal',
-      },
-    ]);
-  }
-
-  function actualizarQuien(clave: string, equipoId: string, perfilId: string) {
-    const tipos = tiposPermitidos(equipoId, perfilId);
-    setEventos((actual) =>
-      actual.map((evento) =>
-        evento.clave === clave
-          ? { ...evento, equipoId, perfilId, tipoEvento: tipos[0] ?? evento.tipoEvento }
-          : evento,
-      ),
-    );
-  }
+  const opcionesQuePaso: { valor: QuePaso; etiqueta: string; aviso: string }[] = [
+    { valor: { resolucion: 'postponed' }, etiqueta: 'Se suspendió', aviso: 'Suspendido' },
+    {
+      valor: { resolucion: 'walkover', equipoGanadorId: partido.equipoLocalId },
+      etiqueta: `Ganó ${partido.equipoLocalNombre} por presentación`,
+      aviso: `Ganó ${partido.equipoLocalNombre} por presentación`,
+    },
+    {
+      valor: { resolucion: 'walkover', equipoGanadorId: partido.equipoVisitanteId },
+      etiqueta: `Ganó ${partido.equipoVisitanteNombre} por presentación`,
+      aviso: `Ganó ${partido.equipoVisitanteNombre} por presentación`,
+    },
+    { valor: { resolucion: 'cancelled' }, etiqueta: 'Se anuló', aviso: 'Anulado' },
+  ];
+  const mismaOpcion = (a: QuePaso | null, b: QuePaso) =>
+    a !== null &&
+    a.resolucion === b.resolucion &&
+    (a.resolucion !== 'walkover' ||
+      (b.resolucion === 'walkover' && a.equipoGanadorId === b.equipoGanadorId));
 
   async function guardar() {
     if (golesLocal === null || golesVisitante === null) return;
@@ -300,7 +501,7 @@ export function CargaDeResultado({ torneoId, partido, elegiblesPorEquipo }: Carg
   }
 
   async function registrarNoDisputado() {
-    if (!noDisputado || faltaGanador) return;
+    if (!quePaso) return;
     setEnviando(true);
     const enCurso = avisos.cargando('Guardando…');
     try {
@@ -309,11 +510,11 @@ export function CargaDeResultado({ torneoId, partido, elegiblesPorEquipo }: Carg
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           partidoId: partido.id,
-          resolucion: noDisputado.resolucion,
-          ...(noDisputado.resolucion === 'walkover'
-            ? { equipoGanadorId: noDisputado.equipoGanadorId }
+          resolucion: quePaso.resolucion,
+          ...(quePaso.resolucion === 'walkover'
+            ? { equipoGanadorId: quePaso.equipoGanadorId }
             : {}),
-          ...(noDisputado.motivo.trim() ? { motivo: noDisputado.motivo.trim() } : {}),
+          ...(motivo.trim() ? { motivo: motivo.trim() } : {}),
         }),
       });
       const cuerpo = await respuesta.json();
@@ -323,7 +524,10 @@ export function CargaDeResultado({ torneoId, partido, elegiblesPorEquipo }: Carg
         setEnviando(false);
         return;
       }
-      avisos.exito(ETIQUETA_RESOLUCION[noDisputado.resolucion], enCurso);
+      avisos.exito(
+        opcionesQuePaso.find((opcion) => mismaOpcion(quePaso, opcion.valor))?.aviso ?? 'Listo',
+        enCurso,
+      );
       router.push(volverALaLista);
       router.refresh();
     } catch {
@@ -401,193 +605,69 @@ export function CargaDeResultado({ torneoId, partido, elegiblesPorEquipo }: Carg
         )}
 
         {detalleAbierto && (
-          <div className={styles.detalle}>
-            {hayJugadores && (
-              <label className={gestion.campoJugadorDelPartido}>
-                Jugador del partido
-                <select
-                  aria-label="Jugador del partido"
-                  value={jugadorDelPartido}
-                  onChange={(evento) => setJugadorDelPartido(evento.target.value)}
-                >
-                  <option value="">Sin elegir</option>
-                  {jugadoresLocal.length > 0 && (
-                    <optgroup label={partido.equipoLocalNombre}>
-                      {jugadoresLocal.map((persona) => (
-                        <option key={persona.perfilId} value={persona.perfilId}>
-                          {conNumero(persona)}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                  {jugadoresVisitante.length > 0 && (
-                    <optgroup label={partido.equipoVisitanteNombre}>
-                      {jugadoresVisitante.map((persona) => (
-                        <option key={persona.perfilId} value={persona.perfilId}>
-                          {conNumero(persona)}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                </select>
-              </label>
-            )}
-
-            <div className={gestion.listaEventos}>
-              {eventos.map((evento) => {
-                const tipos = tiposPermitidos(evento.equipoId, evento.perfilId);
-                return (
-                  <div key={evento.clave} className={gestion.filaEvento}>
-                    <select
-                      aria-label="Quién"
-                      id={`${idBase}-${evento.clave}-quien`}
-                      value={`${evento.equipoId}::${evento.perfilId}`}
-                      onChange={(cambio) => {
-                        const [equipoId, perfilId] = cambio.target.value.split('::');
-                        actualizarQuien(evento.clave, equipoId!, perfilId!);
-                      }}
-                    >
-                      {elegiblesLocal.length > 0 && (
-                        <optgroup label={partido.equipoLocalNombre}>
-                          {elegiblesLocal.map((persona) => (
-                            <option
-                              key={persona.perfilId}
-                              value={`${partido.equipoLocalId}::${persona.perfilId}`}
-                            >
-                              {conNumero(persona)}
-                              {persona.rolEnTorneo === 'coach' ? ' (DT)' : ''}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                      {elegiblesVisitante.length > 0 && (
-                        <optgroup label={partido.equipoVisitanteNombre}>
-                          {elegiblesVisitante.map((persona) => (
-                            <option
-                              key={persona.perfilId}
-                              value={`${partido.equipoVisitanteId}::${persona.perfilId}`}
-                            >
-                              {conNumero(persona)}
-                              {persona.rolEnTorneo === 'coach' ? ' (DT)' : ''}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                    </select>
-                    <select
-                      aria-label="Tipo de evento"
-                      value={evento.tipoEvento}
-                      onChange={(cambio) =>
-                        setEventos((actual) =>
-                          actual.map((e) =>
-                            e.clave === evento.clave
-                              ? { ...e, tipoEvento: cambio.target.value as TipoEvento }
-                              : e,
-                          ),
-                        )
-                      }
-                    >
-                      {tipos.map((tipo) => (
-                        <option key={tipo} value={tipo}>
-                          {ETIQUETA_TIPO_EVENTO[tipo]}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      className={gestion.botonPeligroChico}
-                      onClick={() =>
-                        setEventos((actual) => actual.filter((e) => e.clave !== evento.clave))
-                      }
-                      aria-label="Quitar"
-                    >
-                      ×
-                    </button>
-                  </div>
-                );
-              })}
-              <button
-                type="button"
-                className={gestion.botonSecundarioChico}
-                onClick={agregarEvento}
-              >
-                + Agregar gol o tarjeta
-              </button>
-            </div>
-          </div>
+          <PlanillaDelPartido
+            partido={partido}
+            elegiblesPorEquipo={elegiblesPorEquipo}
+            eventos={eventos}
+            setEventos={setEventos}
+            jugadorDelPartido={jugadorDelPartido}
+            setJugadorDelPartido={setJugadorDelPartido}
+            deshabilitado={enviando}
+          />
         )}
 
         {/* UC-33 — Abajo de todo y como acción secundaria: lo habitual
-            es que el partido se haya jugado. */}
-        {!noDisputado ? (
+            es que el partido se haya jugado. Tres toques también: "No
+            se jugó", qué pasó y guardar. */}
+        {!noSeJugoAbierto ? (
           <button
             type="button"
             className={styles.botonOpcional}
-            onClick={() =>
-              setNoDisputado({ resolucion: 'postponed', equipoGanadorId: '', motivo: '' })
-            }
+            onClick={() => setNoSeJugoAbierto(true)}
           >
             No se jugó
           </button>
         ) : (
-          <div className={gestion.formNoDisputado}>
-            <label>
-              Qué pasó
-              <select
-                aria-label={`Qué pasó con ${partido.equipoLocalNombre} vs ${partido.equipoVisitanteNombre}`}
-                value={noDisputado.resolucion}
-                onChange={(evento) =>
-                  setNoDisputado({
-                    ...noDisputado,
-                    resolucion: evento.target.value as Resolucion,
-                    equipoGanadorId: '',
-                  })
-                }
-              >
-                {(Object.keys(ETIQUETA_RESOLUCION) as Resolucion[]).map((valor) => (
-                  <option key={valor} value={valor}>
-                    {ETIQUETA_RESOLUCION[valor]}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className={styles.detalle}>
+            <div role="group" aria-label="Qué pasó" className={styles.opcionesQuePaso}>
+              <span className={styles.tituloEquipoPlanilla}>Qué pasó</span>
+              {opcionesQuePaso.map((opcion) => {
+                const elegida = mismaOpcion(quePaso, opcion.valor);
+                return (
+                  <button
+                    key={opcion.etiqueta}
+                    type="button"
+                    className={elegida ? styles.opcionElegida : styles.opcion}
+                    aria-pressed={elegida}
+                    onClick={() => setQuePaso(opcion.valor)}
+                    disabled={enviando}
+                  >
+                    {opcion.etiqueta}
+                  </button>
+                );
+              })}
+            </div>
 
-            {/* Sólo cuando hace falta: una presentación necesita saber
-                quién ganó; una suspensión, no. */}
-            {noDisputado.resolucion === 'walkover' && (
-              <label>
-                Ganó
-                <select
-                  aria-label="Equipo ganador por presentación"
-                  value={noDisputado.equipoGanadorId}
-                  onChange={(evento) =>
-                    setNoDisputado({ ...noDisputado, equipoGanadorId: evento.target.value })
-                  }
-                >
-                  <option value="">Elegí un equipo</option>
-                  <option value={partido.equipoLocalId}>{partido.equipoLocalNombre}</option>
-                  <option value={partido.equipoVisitanteId}>{partido.equipoVisitanteNombre}</option>
-                </select>
-              </label>
-            )}
-
-            <label>
+            <label className={styles.campoMotivo}>
               Motivo (opcional)
               <input
                 type="text"
-                aria-label="Motivo"
-                value={noDisputado.motivo}
-                onChange={(evento) =>
-                  setNoDisputado({ ...noDisputado, motivo: evento.target.value })
-                }
+                value={motivo}
+                placeholder="Ej.: se inundó la cancha"
+                onChange={(evento) => setMotivo(evento.target.value)}
+                disabled={enviando}
               />
             </label>
 
-            <div className={gestion.filaBotonesNoDisputado}>
+            <div className={styles.filaBotones}>
               <button
                 type="button"
-                className={gestion.botonSecundarioChico}
-                onClick={() => setNoDisputado(null)}
+                className={styles.botonOpcional}
+                onClick={() => {
+                  setNoSeJugoAbierto(false);
+                  setQuePaso(null);
+                  setMotivo('');
+                }}
               >
                 Cancelar
               </button>
@@ -595,15 +675,15 @@ export function CargaDeResultado({ torneoId, partido, elegiblesPorEquipo }: Carg
                 type="button"
                 className={styles.botonGuardarChico}
                 onClick={registrarNoDisputado}
-                disabled={enviando || faltaGanador}
-                aria-describedby={faltaGanador ? `motivo-ganador-${partido.id}` : undefined}
+                disabled={enviando || !quePaso}
+                aria-describedby={!quePaso ? idMotivoNoSeJugo : undefined}
               >
                 Guardar
               </button>
             </div>
             <MotivoDeshabilitado
-              id={`motivo-ganador-${partido.id}`}
-              motivo={faltaGanador ? 'Elegí qué equipo ganó por presentación.' : null}
+              id={idMotivoNoSeJugo}
+              motivo={!quePaso ? 'Elegí qué pasó con el partido.' : null}
             />
           </div>
         )}

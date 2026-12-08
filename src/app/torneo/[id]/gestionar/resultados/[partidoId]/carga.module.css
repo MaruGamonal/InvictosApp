@@ -159,3 +159,306 @@
   flex-direction: column;
   gap: 10px;
 }
+
+/* ---- La planilla, a toques ---- */
+
+/* Qué se anota: cinco botones en un renglón, el elegido con acento. */
+.anotaciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  gap: 6px;
+}
+
+.anotacion,
+.anotacionElegida {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+}
+
+.anotacion,
+.anotacionElegida,
+.opcion,
+.opcionElegida {
+  min-height: 44px;
+  border-radius: var(--radio-campo);
+  padding: 0 6px;
+  font: 700 13px/1.15 var(--fuente-texto);
+  cursor: pointer;
+}
+
+.anotacion,
+.opcion {
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  border: 1.5px solid var(--borde-neutro);
+}
+
+.opcionElegida {
+  background: var(--acento);
+  color: var(--acento-texto-sobre);
+  border: 1.5px solid var(--acento);
+}
+
+/* Elegido: se rellena con el color de lo que anota (abajo). Además del
+   color, `aria-pressed` y la indicación de abajo dicen cuál es (`08`,
+   11.10). */
+.anotacionElegida {
+  border: 1.5px solid transparent;
+}
+
+/* ---- El color de cada cosa que se anota ----
+   `--tipo` es el color de lo anotado y `--tipo-sobre` el texto que va
+   encima. Los usan el botón elegido, el ícono y la cuenta. */
+
+.tipoGol {
+  --tipo: var(--exito);
+  --tipo-sobre: var(--blanco);
+}
+
+.tipoAmarilla {
+  --tipo: var(--tarjeta-amarilla);
+  --tipo-sobre: var(--ink-900);
+}
+
+.tipoRoja {
+  --tipo: var(--tarjeta-roja);
+  --tipo-sobre: var(--blanco);
+}
+
+.tipoFigura {
+  --tipo: var(--acento);
+  --tipo-sobre: var(--acento-texto-sobre);
+}
+
+/* El gol en contra no es un logro: gris oscuro. */
+.tipoEnContra {
+  --tipo: var(--ink-700);
+  --tipo-sobre: var(--blanco);
+}
+
+.anotacionElegida {
+  background: var(--tipo);
+  color: var(--tipo-sobre);
+}
+
+/* El ícono: una tarjeta para las tarjetas, una pelota para los goles,
+   una estrella para la figura. */
+.icono {
+  display: inline-block;
+  flex: none;
+}
+
+.icono.tipoAmarilla,
+.icono.tipoRoja {
+  width: 11px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--tipo);
+  /* Sobre el botón elegido, del mismo color, el borde la separa. */
+  box-shadow: 0 0 0 1px var(--borde-neutro);
+}
+
+.icono.tipoGol,
+.icono.tipoEnContra {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-superficie);
+  border: 3px solid var(--tipo);
+}
+
+.icono.tipoFigura::before {
+  content: '★';
+  display: block;
+  font-size: 16px;
+  line-height: 15px;
+  color: var(--acento-oscuro);
+}
+
+.anotacionElegida .icono.tipoFigura::before {
+  color: var(--tipo-sobre);
+}
+
+.textoAnotado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.indicacion {
+  margin: 0;
+  font: 400 13px/1.35 var(--fuente-texto);
+  color: var(--color-texto-secundario);
+}
+
+.equipoPlanilla,
+.anotados,
+.opcionesQuePaso {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tituloEquipoPlanilla {
+  font: 700 13px/1.3 var(--fuente-texto);
+  color: var(--color-texto);
+}
+
+/* Tres por renglón a 360px: el número grande, como en la planilla del
+   árbitro, y el nombre abajo. */
+.grillaPersonas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 6px;
+}
+
+.persona,
+.personaElegida {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 52px;
+  /* A la derecha, lugar para la cuenta: no tapa el nombre. */
+  padding: 6px 24px 6px 8px;
+  border-radius: var(--radio-campo);
+  text-align: left;
+  cursor: pointer;
+}
+
+.persona {
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  border: 1.5px solid var(--borde-neutro);
+}
+
+.personaElegida {
+  background: var(--acento);
+  color: var(--acento-texto-sobre);
+  border: 1.5px solid var(--acento);
+}
+
+.persona:disabled,
+.personaElegida:disabled,
+.anotacion:disabled,
+.anotacionElegida:disabled,
+.opcion:disabled,
+.opcionElegida:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.numeroPersona {
+  font: 700 18px/1 var(--fuente-texto);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+.nombrePersona {
+  max-width: 100%;
+  font: 400 12px/1.2 var(--fuente-texto);
+  /* Dos renglones antes de cortar: con uno, "Capitán de pr…" no
+     distinguía a nadie. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* Cuántos lleva de lo que se está anotando: el segundo toque se nota. */
+.cuentaPersona {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: var(--radio-pill);
+  background: var(--tipo);
+  color: var(--tipo-sobre);
+  font: 700 12px/20px var(--fuente-texto);
+  text-align: center;
+}
+
+.listaAnotados {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.filaAnotado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--borde-sutil);
+  font: 400 14px/1.3 var(--fuente-texto);
+  color: var(--color-texto);
+}
+
+.quitar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  background: none;
+  border: none;
+  color: var(--color-texto-secundario);
+  font: 400 22px/1 var(--fuente-texto);
+  cursor: pointer;
+}
+
+/* ---- No se jugó ---- */
+
+.opcion,
+.opcionElegida {
+  min-height: 48px;
+  padding: 0 14px;
+  text-align: left;
+  font-size: 14px;
+}
+
+.campoMotivo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 600 12px/1 var(--fuente-texto);
+  color: var(--color-texto-secundario);
+}
+
+.campoMotivo input {
+  min-height: 44px;
+  padding: 0 10px;
+  font: 400 15px/1 var(--fuente-texto);
+  color: var(--color-texto);
+  background: var(--color-superficie);
+  border: 1px solid var(--borde-neutro);
+  border-radius: var(--radio-campo);
+}
+
+.filaBotones {
+  display: flex;
+  gap: 8px;
+}
+
+.filaBotones > * {
+  flex: 1;
+}
+
+/* Sobre el botón elegido, la tarjeta es del mismo color que el fondo:
+   el contorno del color del texto la recorta. */
+.anotacionElegida .icono.tipoAmarilla,
+.anotacionElegida .icono.tipoRoja {
+  box-shadow: 0 0 0 1.5px var(--tipo-sobre);
+}
