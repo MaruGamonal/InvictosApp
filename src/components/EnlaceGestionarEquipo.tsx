@@ -15,9 +15,6 @@ export interface EnlaceGestionarEquipoProps {
   completar?: string;
 }
 
-/** Quien lleva el equipo: edita, invita y arma las listas de buena fe (`10`, 4.3). */
-const ROLES_QUE_GESTIONAN = ['captain', 'delegate'];
-
 /**
  * El enlace a `/equipo/[id]/gestionar` en la ficha pública. Esa página
  * está cacheada por evento y es igual para cualquier visitante (D-04b),
@@ -25,13 +22,12 @@ const ROLES_QUE_GESTIONAN = ['captain', 'delegate'];
  * nace oculto y se muestra recién si `GET /api/equipos/mi-rol` confirma,
  * con la sesión real, que hay algún rol activo.
  *
- * **El texto depende del rol**, y eso es lo que corrige el enlace que
- * había. Cualquier integrante puede entrar —capitana, delegada,
- * jugadora o cuerpo técnico—, pero quien no es capitana ni delegada no
- * gestiona nada: lo único que puede hacer ahí es irse del equipo.
- * Ofrecerle "Gestionar equipo" era prometerle una pantalla de gestión y
- * darle, del otro lado, una × al lado de su propio nombre. Reportado en
- * vivo.
+ * **Cualquier integrante gestiona**, con cualquier rol: el texto dejó
+ * de depender de cuál. Hubo una versión que decía "Dejar equipo" a
+ * quien no era capitana ni delegada, y era correcta entonces — del otro
+ * lado no había nada más que hacer. Desde que el equipo se gestiona
+ * entre todos, esa distinción dejaba a los jugadores con el permiso y
+ * sin la puerta (reportado en vivo).
  */
 export function EnlaceGestionarEquipo({ equipoId, completar }: EnlaceGestionarEquipoProps) {
   const [roles, setRoles] = useState<string[]>([]);
@@ -52,19 +48,17 @@ export function EnlaceGestionarEquipo({ equipoId, completar }: EnlaceGestionarEq
 
   if (roles.length === 0) return null;
 
-  const gestiona = roles.some((rol) => ROLES_QUE_GESTIONAN.includes(rol));
-
   if (completar) {
-    return gestiona ? (
+    return (
       <Link href={`/equipo/${equipoId}/gestionar`} className={styles.enlaceCompletar}>
         {completar}
       </Link>
-    ) : null;
+    );
   }
 
   return (
     <Link href={`/equipo/${equipoId}/gestionar`} className={styles.enlace}>
-      {gestiona ? 'Gestionar equipo' : 'Dejar equipo'}
+      Gestionar equipo
     </Link>
   );
 }

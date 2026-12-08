@@ -9,16 +9,12 @@ export interface PanelDejarEquipoProps {
 }
 
 /**
- * Lo único que un integrante sin capitanía ni delegación puede hacer
- * sobre su equipo: irse.
+ * Irse del equipo, al pie de la gestión y para cualquier integrante
+ * menos el capitán (que primero pasa la capitanía).
  *
- * Reportado en vivo: a un jugador se le ofrecía "Gestionar equipo" y lo
- * que encontraba del otro lado era una pantalla titulada "Gestionar
- * <equipo>" con el plantel entero —el mismo que acababa de ver en la
- * ficha— y una × chiquita al lado de su propio nombre. La × era, de
- * hecho, "dejar el equipo", pero nada lo decía: la pantalla prometía
- * una gestión que esa persona no tiene y escondía la única acción que
- * sí tiene detrás de un símbolo.
+ * Es un botón con su texto, y no la × de la fila propia, porque esa ×
+ * decía "Dejar el equipo" sólo en el `title`: la acción más definitiva
+ * de la pantalla escondida detrás de un símbolo. Reportado en vivo.
  */
 export function PanelDejarEquipo({ equipoId, perfilId }: PanelDejarEquipoProps) {
   const { dejarEquipo, enviando } = useDejarEquipo(equipoId, perfilId);

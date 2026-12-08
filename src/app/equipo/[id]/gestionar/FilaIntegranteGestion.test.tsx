@@ -18,8 +18,14 @@ afterEach(() => {
 });
 
 describe('FilaIntegranteGestion', () => {
-  it('sobre uno mismo (no capitán), muestra la × para dejar el equipo', () => {
-    const { getByTitle, queryByText } = render(
+  /**
+   * La × de la fila propia decía "Dejar el equipo" sólo en el `title`:
+   * la acción más definitiva de la pantalla, escondida detrás de un
+   * símbolo, y la única que un jugador tenía acá. Ahora irse es el botón
+   * con su texto al pie (`PanelDejarEquipo`) y la fila propia no tiene ×.
+   */
+  it('sobre la fila propia no hay × (irse es el botón al pie)', () => {
+    const { queryByTitle, queryByText } = render(
       <FilaIntegranteGestion
         equipoId="eq-1"
         perfilId="perfil-1"
@@ -28,10 +34,34 @@ describe('FilaIntegranteGestion', () => {
         rolesEquipo={['player']}
         esUnoMismo
         esCapitanViewer={false}
+        puedeQuitarIntegrantes={false}
       />,
     );
-    expect(getByTitle('Dejar el equipo')).toBeTruthy();
+    expect(queryByTitle('Dejar el equipo')).toBeNull();
+    expect(queryByTitle('Quitar a Ana del plantel')).toBeNull();
     expect(queryByText('Quitar del plantel')).toBeNull();
+  });
+
+  /**
+   * El plantel entero gestiona el equipo, pero sacar gente quedó en
+   * capitán y delegado, y designar roles sigue siendo del capitán: el
+   * delegado ve la × y no "Más opciones".
+   */
+  it('el delegado puede quitar a otro integrante, pero no designar roles', () => {
+    const { getByTitle, queryByText } = render(
+      <FilaIntegranteGestion
+        equipoId="eq-1"
+        perfilId="perfil-2"
+        nombreVisible="Bruno"
+        fotoUrl={null}
+        rolesEquipo={['player']}
+        esUnoMismo={false}
+        esCapitanViewer={false}
+        puedeQuitarIntegrantes
+      />,
+    );
+    expect(getByTitle('Quitar a Bruno del plantel')).toBeTruthy();
+    expect(queryByText('Más opciones')).toBeNull();
   });
 
   it('sobre uno mismo siendo capitán, no muestra × (no puede irse sin reemplazo)', () => {
@@ -44,12 +74,13 @@ describe('FilaIntegranteGestion', () => {
         rolesEquipo={['captain']}
         esUnoMismo
         esCapitanViewer
+        puedeQuitarIntegrantes
       />,
     );
     expect(queryByTitle('Dejar el equipo')).toBeNull();
   });
 
-  it('sin ser capitán, sobre otro integrante no muestra acciones de gestión', () => {
+  it('un jugador, sobre otro integrante, no muestra acciones de gestión', () => {
     const { queryByText, queryByTitle } = render(
       <FilaIntegranteGestion
         equipoId="eq-1"
@@ -59,6 +90,7 @@ describe('FilaIntegranteGestion', () => {
         rolesEquipo={['player']}
         esUnoMismo={false}
         esCapitanViewer={false}
+        puedeQuitarIntegrantes={false}
       />,
     );
     expect(queryByTitle('Quitar a Bruno del plantel')).toBeNull();
@@ -75,6 +107,7 @@ describe('FilaIntegranteGestion', () => {
         rolesEquipo={['player', 'delegate']}
         esUnoMismo={false}
         esCapitanViewer
+        puedeQuitarIntegrantes
       />,
     );
     expect(getByTitle('Quitar a Bruno del plantel')).toBeTruthy();
@@ -100,6 +133,7 @@ describe('FilaIntegranteGestion', () => {
         rolesEquipo={['player']}
         esUnoMismo={false}
         esCapitanViewer
+        puedeQuitarIntegrantes
       />,
     );
     fireEvent.click(getByText('Más opciones'));
@@ -135,6 +169,7 @@ describe('FilaIntegranteGestion', () => {
         rolesEquipo={['player', 'delegate']}
         esUnoMismo={false}
         esCapitanViewer
+        puedeQuitarIntegrantes
       />,
     );
     fireEvent.click(getByText('Más opciones'));
@@ -170,6 +205,7 @@ describe('FilaIntegranteGestion', () => {
         rolesEquipo={['player']}
         esUnoMismo={false}
         esCapitanViewer
+        puedeQuitarIntegrantes
       />,
     );
     fireEvent.click(getByTitle('Quitar a Bruno del plantel'));
@@ -190,6 +226,7 @@ describe('FilaIntegranteGestion', () => {
         rolesEquipo={['player']}
         esUnoMismo={false}
         esCapitanViewer
+        puedeQuitarIntegrantes
       />,
     );
     fireEvent.click(getByText('Más opciones'));
@@ -227,6 +264,7 @@ describe('FilaIntegranteGestion', () => {
         rolesEquipo={['captain']}
         esUnoMismo
         esCapitanViewer
+        puedeQuitarIntegrantes
       />,
     );
     fireEvent.click(getByText('Sumarme como jugador/a'));

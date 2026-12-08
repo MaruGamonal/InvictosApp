@@ -22,25 +22,29 @@ describe('EnlaceGestionarEquipo', () => {
     await waitFor(() => expect(container.firstChild).toBeNull());
   });
 
-  it.each(['captain', 'delegate'])('a quien gestiona (%s) le ofrece gestionar', async (rol) => {
-    responderCon([rol, 'player']);
-    const { findByRole } = render(<EnlaceGestionarEquipo equipoId="e-1" />);
-    const enlace = await findByRole('link', { name: 'Gestionar equipo' });
-    expect(enlace).toHaveAttribute('href', '/equipo/e-1/gestionar');
-  });
-
   /**
-   * Reportado en vivo: a un jugador se le ofrecía "Gestionar equipo" y
-   * del otro lado encontraba el plantel con una × al lado de su nombre.
-   * No gestiona nada: lo único que puede hacer ahí es irse.
+   * Reportado en vivo: "no veo la opción de gestionar equipo en un
+   * equipo en el que estoy como jugador". El permiso ya estaba abierto
+   * —el equipo se gestiona entre todos— y este enlace seguía decidiendo
+   * por rol: al jugador le ofrecía "Dejar equipo".
    */
-  it.each(['player', 'coach'])(
-    'a quien no gestiona (%s) le ofrece dejar el equipo',
+  it.each(['captain', 'delegate', 'player', 'coach'])(
+    'a cualquier integrante (%s) le ofrece gestionar',
     async (rol) => {
       responderCon([rol]);
       const { findByRole, queryByRole } = render(<EnlaceGestionarEquipo equipoId="e-1" />);
-      await findByRole('link', { name: 'Dejar equipo' });
-      expect(queryByRole('link', { name: 'Gestionar equipo' })).toBeNull();
+      const enlace = await findByRole('link', { name: 'Gestionar equipo' });
+      expect(enlace).toHaveAttribute('href', '/equipo/e-1/gestionar');
+      expect(queryByRole('link', { name: 'Dejar equipo' })).toBeNull();
     },
   );
+
+  it('el enlace para completar un dato también es de todo el plantel', async () => {
+    responderCon(['player']);
+    const { findByRole } = render(
+      <EnlaceGestionarEquipo equipoId="e-1" completar="Cargar ciudad y modalidad" />,
+    );
+    const enlace = await findByRole('link', { name: 'Cargar ciudad y modalidad' });
+    expect(enlace).toHaveAttribute('href', '/equipo/e-1/gestionar');
+  });
 });
