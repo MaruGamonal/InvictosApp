@@ -86,6 +86,23 @@ const CHEQUEOS: Chequeo[] = [
     sql: `SELECT email, count(*) FROM usuario WHERE email LIKE '%@demo.invicta.com.ar'
           GROUP BY email HAVING count(*) > 1`,
   },
+  /**
+   * Una cuenta de colaborador sin torneo asignado entra, no ve nada que
+   * gestionar y parece que el rol estuviera roto. El seed la asigna; esto
+   * verifica que la asignación quedó: `asignarColaborador` es idempotente
+   * y resuelve el conflicto en silencio, así que un vínculo que quedara
+   * en `removed` no haría ruido en ninguna parte.
+   */
+  {
+    nombre: 'la cuenta colaboradora no quedó asignada a ningún torneo',
+    explicacion: 'entraría sin nada que gestionar: el rol se vería roto',
+    sql: `SELECT u.email FROM usuario u
+          WHERE u.email = 'colaborador@demo.invicta.com.ar'
+            AND NOT EXISTS (
+              SELECT 1 FROM colaborador_torneo ct
+              WHERE ct.usuario_id = u.id AND ct.estado = 'active'
+            )`,
+  },
   {
     nombre: 'duplicados: mismo equipo dos veces en un torneo',
     explicacion: 'inscripciones repetidas',
@@ -264,6 +281,7 @@ async function resumen(): Promise<void> {
     UNION ALL SELECT 'eventos (goles/tarjetas)', count(*)::text FROM evento_partido
     UNION ALL SELECT 'estadísticas de jugador', count(*)::text FROM estadistica_jugador
     UNION ALL SELECT 'habilitados (lista de buena fe)', count(*)::text FROM integrante_habilitado
+    UNION ALL SELECT 'colaboradores asignados', count(*)::text FROM colaborador_torneo WHERE estado = 'active'
     UNION ALL SELECT 'seguimientos', count(*)::text FROM seguimiento
     UNION ALL SELECT 'inscripciones aprobadas', count(*)::text FROM inscripcion WHERE estado = 'approved'
     UNION ALL SELECT '  pendientes', count(*)::text FROM inscripcion WHERE estado = 'pending'
