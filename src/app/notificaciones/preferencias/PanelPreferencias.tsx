@@ -91,7 +91,7 @@ export function PanelPreferencias({ preferenciasIniciales }: Props) {
     <>
       {error && <p className={styles.errorChico}>{error}</p>}
 
-      <span className={styles.tituloSeccion}>Accionables · siempre activas</span>
+      <span className={styles.tituloSeccionNeutro}>Accionables · siempre activas</span>
       <div className={styles.lista}>
         {accionables.map((pref) => (
           <div key={pref.categoria} className={styles.fila}>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import type { PendientesPorPestana } from './_pendientes';
@@ -49,19 +49,44 @@ export function PestanasGestion({
 }) {
   const pathname = usePathname();
   const navRef = useRef<HTMLElement>(null);
+  const [hayMas, setHayMas] = useState({ izquierda: false, derecha: false });
+
+  // Qué queda fuera de vista, para el degradé del borde: sin él, con
+  // "Config." activa a 360px, "Resumen" quedaba escondida a la
+  // izquierda sin nada que dijera que había más (revisión de diseño).
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const medir = () => {
+      const izquierda = nav.scrollLeft > 1;
+      const derecha = nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1;
+      setHayMas((antes) =>
+        antes.izquierda === izquierda && antes.derecha === derecha ? antes : { izquierda, derecha },
+      );
+    };
+    medir();
+    nav.addEventListener('scroll', medir, { passive: true });
+    window.addEventListener('resize', medir);
+    return () => {
+      nav.removeEventListener('scroll', medir);
+      window.removeEventListener('resize', medir);
+    };
+  }, []);
 
   // La barra se desplaza de costado: a 360px no entran las cinco
   // pestañas, y la activa podía quedar cortada contra el borde
   // ("Resultado…"), justo la que dice dónde está la persona. Se lleva a
-  // la vista moviendo sólo la barra, sin mover la página.
+  // la vista moviendo sólo la barra, sin mover la página, con margen
+  // para que no caiga en el degradé del borde.
   useEffect(() => {
     const nav = navRef.current;
     const activa = nav?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!nav || !activa) return;
     const caja = nav.getBoundingClientRect();
     const pestana = activa.getBoundingClientRect();
-    if (pestana.right > caja.right) nav.scrollLeft += pestana.right - caja.right + 16;
-    else if (pestana.left < caja.left) nav.scrollLeft -= caja.left - pestana.left + 16;
+    if (pestana.right > caja.right) nav.scrollLeft += pestana.right - caja.right + 40;
+    else if (pestana.left < caja.left) nav.scrollLeft -= caja.left - pestana.left + 40;
+    nav.dispatchEvent(new Event('scroll'));
   }, [pathname]);
 
   const visibles =
@@ -70,7 +95,17 @@ export function PestanasGestion({
       : PESTANAS.filter((p) => PESTANAS_DE_COLABORADOR.has(p.segmento));
 
   return (
-    <nav ref={navRef} className={styles.nav} aria-label="Secciones de gestión">
+    <nav
+      ref={navRef}
+      className={[
+        styles.nav,
+        hayMas.izquierda && styles.navMasIzquierda,
+        hayMas.derecha && styles.navMasDerecha,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      aria-label="Secciones de gestión"
+    >
       {visibles.map((pestana) => {
         const href = `/torneo/${torneoId}/gestionar/${pestana.segmento}`;
         // `startsWith` y no `===`: Configuración tiene una pantalla por

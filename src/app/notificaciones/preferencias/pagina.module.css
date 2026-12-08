@@ -13,14 +13,8 @@
   margin: 0;
 }
 
-.tituloSeccion {
-  font: 600 12px/1 var(--fuente-texto);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--advertencia-texto);
-  margin: 0;
-}
-
+/* Los dos grupos con el mismo rótulo gris: el ámbar de advertencia
+   que tenía "Accionables" no advertía nada (`08`, 6.3). */
 .tituloSeccionNeutro {
   font: 600 12px/1 var(--fuente-texto);
   letter-spacing: 0.1em;
