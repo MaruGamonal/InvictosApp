@@ -121,7 +121,7 @@ describe('BotonSumarme', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    render(<BotonPedirSumarme equipoId="e-1" />);
+    render(<BotonSumarme equipoId="e-1" />);
 
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith('/api/solicitar-ingreso', expect.anything()),
@@ -138,7 +138,7 @@ describe('BotonSumarme', () => {
     }));
     vi.stubGlobal('fetch', fetchMock);
 
-    render(<BotonPedirSumarme equipoId="e-1" />);
+    render(<BotonSumarme equipoId="e-1" />);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(fetchMock).not.toHaveBeenCalledWith('/api/solicitar-ingreso', expect.anything());

@@ -32,7 +32,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  *   redirect ocurre antes de elegir equipo, y quien se acaba de
  *   registrar ni siquiera tiene uno. Lo que se retoma es el lugar — se
  *   vuelve al torneo con el panel abierto.
- * - **`sumarme`** (`equipoId`), desde `BotonPedirSumarme`. Se vuelve al
+ * - **`sumarme`** (`equipoId`), desde `BotonSumarme`. Se vuelve al
  *   equipo con `?sumarme=1` y el botón completa el pedido ahí, a la
  *   vista (puede faltar confirmar la cuenta, y eso se avisa en el lugar).
  *

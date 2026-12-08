@@ -60,7 +60,7 @@ export function BotonSumarme({ equipoId, deshabilitado = false }: BotonSumarmePr
   useEffect(() => {
     let cancelado = false;
     // `?sumarme=1` lo pone `/ingresar` al volver: la persona tocó
-    // «Pedir sumarme» sin sesión, se le pidió la cuenta, y acá se
+    // «Sumarme» sin sesión, se le pidió la cuenta, y acá se
     // **completa** el pedido (`05` 4.1: cuando el registro interrumpe una
     // acción, la completa al terminar). Antes volvía a `/inicio` sin el
     // equipo ni el pedido. Se saca de la URL para que recargar no lo
