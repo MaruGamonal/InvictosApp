@@ -19,11 +19,28 @@ import { asignarColaborador } from './asignarColaborador';
 
 const URL_DEL_SITIO = () => process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
-const esquemaEntrada = z.object({
-  torneoId: z.string().uuid(),
-  email: z.string().trim().email(),
-  nombreCompleto: z.string().trim().min(1).optional(),
-});
+/**
+ * **Dos formas de decir a quién**, igual que `invitarMiembro`. Por
+ * `usuarioId`, que es lo que devuelve `buscarPersonasParaColaborar` y
+ * el camino normal: la persona ya tiene cuenta y acá no se crea nada.
+ * Por `email`, para quien todavía no la tiene — el único caso en que
+ * hace falta escribir la dirección, y el que hay que seguir
+ * ofreciendo.
+ *
+ * Exactamente una de las dos: con las dos, o con ninguna, no hay forma
+ * de saber cuál manda.
+ */
+const esquemaEntrada = z
+  .object({
+    torneoId: z.string().uuid(),
+    email: z.string().trim().email().optional(),
+    usuarioId: z.string().uuid().optional(),
+    nombreCompleto: z.string().trim().min(1).optional(),
+  })
+  .refine((d) => Boolean(d.email) !== Boolean(d.usuarioId), {
+    message: 'Hace falta el correo o la persona elegida, no las dos.',
+    path: ['email'],
+  });
 export type InvitarColaboradorInput = z.infer<typeof esquemaEntrada>;
 
 export const invitarColaborador: Servicio<InvitarColaboradorInput, { usuarioId: string }> = async (
@@ -34,9 +51,33 @@ export const invitarColaborador: Servicio<InvitarColaboradorInput, { usuarioId: 
   await verificarPermisoTorneo(contexto, datos.torneoId, 'asignar_colaboradores');
 
   const pool = obtenerPool();
+
+  // Elegida de la lista del buscador: existe, y su correo se lee de la
+  // base —nunca llegó al navegador—, sólo para reenviarle el acceso si
+  // todavía no entró.
+  if (datos.usuarioId) {
+    const { rows } = await pool.query<{ id: string; email: string; estado: string }>(
+      'SELECT id, email, estado FROM usuario WHERE id = $1',
+      [datos.usuarioId],
+    );
+    const persona = rows[0];
+    if (!persona) throw crearError('NO_ENCONTRADO');
+
+    if (persona.estado === 'invited') {
+      const supabase = obtenerClienteAdmin();
+      await supabase.auth.admin.inviteUserByEmail(persona.email, {
+        redirectTo: `${URL_DEL_SITIO()}/auth/callback`,
+      });
+    }
+
+    await asignarColaborador({ torneoId: datos.torneoId, usuarioId: persona.id }, contexto);
+    return { usuarioId: persona.id };
+  }
+
+  const email = datos.email!;
   const { rows: existente } = await pool.query<{ id: string; estado: string }>(
     'SELECT id, estado FROM usuario WHERE email = $1',
-    [datos.email],
+    [email],
   );
 
   let usuarioId: string;
@@ -44,7 +85,7 @@ export const invitarColaborador: Servicio<InvitarColaboradorInput, { usuarioId: 
     usuarioId = existente[0].id;
     if (existente[0].estado === 'invited') {
       const supabase = obtenerClienteAdmin();
-      await supabase.auth.admin.inviteUserByEmail(datos.email, {
+      await supabase.auth.admin.inviteUserByEmail(email, {
         redirectTo: `${URL_DEL_SITIO()}/auth/callback`,
       });
     }
@@ -56,7 +97,7 @@ export const invitarColaborador: Servicio<InvitarColaboradorInput, { usuarioId: 
     }
 
     const supabase = obtenerClienteAdmin();
-    const { data, error } = await supabase.auth.admin.inviteUserByEmail(datos.email, {
+    const { data, error } = await supabase.auth.admin.inviteUserByEmail(email, {
       redirectTo: `${URL_DEL_SITIO()}/auth/callback`,
       data: { nombre_visible: datos.nombreCompleto },
     });
@@ -67,7 +108,7 @@ export const invitarColaborador: Servicio<InvitarColaboradorInput, { usuarioId: 
     usuarioId = data.user.id;
     await pool.query(
       `INSERT INTO usuario (id, email, nombre_completo, estado) VALUES ($1, $2, $3, 'invited')`,
-      [usuarioId, datos.email, datos.nombreCompleto],
+      [usuarioId, email, datos.nombreCompleto],
     );
   }
 

@@ -252,6 +252,7 @@
 .formularioChico input[type='date'],
 .formularioChico input[type='datetime-local'],
 .formularioChico input[type='email'],
+.formularioChico input[type='search'],
 .formularioChico select,
 .formularioChico textarea {
   min-height: 44px;
