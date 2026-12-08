@@ -59,6 +59,13 @@
   --error-fondo: #fef7f6;
   --error-borde: #f2cfca;
 
+  /* Las tarjetas del árbitro: el objeto, no un estado. El amarillo de
+     `--advertencia` es marrón para que se lea como texto, y el rojo de
+     `--error` es sólo para errores (`08`, 6.3); quien anota tarjetas
+     en la cancha reconoce el color de la tarjeta que tiene en la mano. */
+  --tarjeta-amarilla: #f5c518;
+  --tarjeta-roja: #d32f2f;
+
   --neutro: var(--gris-secundario);
   --neutro-texto: var(--ink-700);
   --neutro-fondo: var(--fondo-sutil);

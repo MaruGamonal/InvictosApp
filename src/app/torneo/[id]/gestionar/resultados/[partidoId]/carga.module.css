@@ -170,6 +170,16 @@
 }
 
 .anotacion,
+.anotacionElegida {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+}
+
+.anotacion,
 .anotacionElegida,
 .opcion,
 .opcionElegida {
@@ -187,11 +197,96 @@
   border: 1.5px solid var(--borde-neutro);
 }
 
-.anotacionElegida,
 .opcionElegida {
   background: var(--acento);
   color: var(--acento-texto-sobre);
   border: 1.5px solid var(--acento);
+}
+
+/* Elegido: se rellena con el color de lo que anota (abajo). Además del
+   color, `aria-pressed` y la indicación de abajo dicen cuál es (`08`,
+   11.10). */
+.anotacionElegida {
+  border: 1.5px solid transparent;
+}
+
+/* ---- El color de cada cosa que se anota ----
+   `--tipo` es el color de lo anotado y `--tipo-sobre` el texto que va
+   encima. Los usan el botón elegido, el ícono y la cuenta. */
+
+.tipoGol {
+  --tipo: var(--exito);
+  --tipo-sobre: var(--blanco);
+}
+
+.tipoAmarilla {
+  --tipo: var(--tarjeta-amarilla);
+  --tipo-sobre: var(--ink-900);
+}
+
+.tipoRoja {
+  --tipo: var(--tarjeta-roja);
+  --tipo-sobre: var(--blanco);
+}
+
+.tipoFigura {
+  --tipo: var(--acento);
+  --tipo-sobre: var(--acento-texto-sobre);
+}
+
+/* El gol en contra no es un logro: gris oscuro. */
+.tipoEnContra {
+  --tipo: var(--ink-700);
+  --tipo-sobre: var(--blanco);
+}
+
+.anotacionElegida {
+  background: var(--tipo);
+  color: var(--tipo-sobre);
+}
+
+/* El ícono: una tarjeta para las tarjetas, una pelota para los goles,
+   una estrella para la figura. */
+.icono {
+  display: inline-block;
+  flex: none;
+}
+
+.icono.tipoAmarilla,
+.icono.tipoRoja {
+  width: 11px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--tipo);
+  /* Sobre el botón elegido, del mismo color, el borde la separa. */
+  box-shadow: 0 0 0 1px var(--borde-neutro);
+}
+
+.icono.tipoGol,
+.icono.tipoEnContra {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-superficie);
+  border: 3px solid var(--tipo);
+}
+
+.icono.tipoFigura::before {
+  content: '★';
+  display: block;
+  font-size: 16px;
+  line-height: 15px;
+  color: var(--acento-oscuro);
+}
+
+.anotacionElegida .icono.tipoFigura::before {
+  color: var(--tipo-sobre);
+}
+
+.textoAnotado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .indicacion {
@@ -288,8 +383,8 @@
   height: 20px;
   padding: 0 5px;
   border-radius: var(--radio-pill);
-  background: var(--acento);
-  color: var(--acento-texto-sobre);
+  background: var(--tipo);
+  color: var(--tipo-sobre);
   font: 700 12px/20px var(--fuente-texto);
   text-align: center;
 }
@@ -359,4 +454,11 @@
 
 .filaBotones > * {
   flex: 1;
+}
+
+/* Sobre el botón elegido, la tarjeta es del mismo color que el fondo:
+   el contorno del color del texto la recorta. */
+.anotacionElegida .icono.tipoAmarilla,
+.anotacionElegida .icono.tipoRoja {
+  box-shadow: 0 0 0 1.5px var(--tipo-sobre);
 }

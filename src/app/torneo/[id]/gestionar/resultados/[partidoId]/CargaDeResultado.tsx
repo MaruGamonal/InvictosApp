@@ -62,6 +62,24 @@ const ETIQUETA_ANOTACION: Record<Anotacion, string> = {
   own_goal: 'En contra',
 };
 
+/**
+ * El color y el ícono de cada cosa que se anota, los de la cancha: la
+ * tarjeta amarilla es amarilla y la roja, roja. Se reconoce de un
+ * vistazo, sin leer, y el mismo color sigue en la cuenta de cada
+ * jugador y en la lista de lo anotado.
+ */
+const CLASE_ANOTACION: Record<Anotacion, string> = {
+  goal: styles.tipoGol!,
+  yellow_card: styles.tipoAmarilla!,
+  red_card: styles.tipoRoja!,
+  figura: styles.tipoFigura!,
+  own_goal: styles.tipoEnContra!,
+};
+
+function IconoAnotacion({ tipo }: { tipo: Anotacion }) {
+  return <span className={`${styles.icono} ${CLASE_ANOTACION[tipo]}`} aria-hidden />;
+}
+
 const INDICACION: Record<Anotacion, string> = {
   goal: 'Tocá a quien hizo el gol. Dos goles, dos toques.',
   yellow_card: 'Tocá a quien vio la amarilla.',
@@ -242,11 +260,12 @@ function PlanillaDelPartido({
           <button
             key={tipo}
             type="button"
-            className={tipo === anotacion ? styles.anotacionElegida : styles.anotacion}
+            className={`${tipo === anotacion ? styles.anotacionElegida : styles.anotacion} ${CLASE_ANOTACION[tipo]}`}
             aria-pressed={tipo === anotacion}
             onClick={() => setAnotacion(tipo)}
             disabled={deshabilitado}
           >
+            <IconoAnotacion tipo={tipo} />
             {ETIQUETA_ANOTACION[tipo]}
           </button>
         ))}
@@ -299,7 +318,10 @@ function PlanillaDelPartido({
                     {/* Cuántos lleva de lo que se está anotando; la lista
                         de abajo lo dice entero para el lector de pantalla. */}
                     {cuenta > 0 && (
-                      <span className={styles.cuentaPersona} aria-hidden>
+                      <span
+                        className={`${styles.cuentaPersona} ${CLASE_ANOTACION[anotacion]}`}
+                        aria-hidden
+                      >
                         {cuenta}
                       </span>
                     )}
@@ -317,8 +339,11 @@ function PlanillaDelPartido({
           <ul className={styles.listaAnotados}>
             {figura && (
               <li className={styles.filaAnotado}>
-                <span>
-                  <strong>Figura</strong> · {conNumero(figura)}
+                <span className={styles.textoAnotado}>
+                  <IconoAnotacion tipo="figura" />
+                  <span>
+                    <strong>Figura</strong> · {conNumero(figura)}
+                  </span>
                 </span>
                 <button
                   type="button"
@@ -333,9 +358,12 @@ function PlanillaDelPartido({
             )}
             {eventos.map((evento) => (
               <li key={evento.clave} className={styles.filaAnotado}>
-                <span>
-                  <strong>{ETIQUETA_TIPO_EVENTO[evento.tipoEvento]}</strong> ·{' '}
-                  {nombreDe(evento.perfilId)}
+                <span className={styles.textoAnotado}>
+                  <IconoAnotacion tipo={evento.tipoEvento} />
+                  <span>
+                    <strong>{ETIQUETA_TIPO_EVENTO[evento.tipoEvento]}</strong> ·{' '}
+                    {nombreDe(evento.perfilId)}
+                  </span>
                 </span>
                 <button
                   type="button"
