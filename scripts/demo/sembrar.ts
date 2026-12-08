@@ -17,6 +17,7 @@ import { confirmarPlantel } from '@/services/inscripciones/confirmarPlantel';
 import { generarFixture } from '@/services/fixture/generarFixture';
 import { confirmarFixture } from '@/services/fixture/confirmarFixture';
 import { cargarResultado, type EventoResultadoInput } from '@/services/competencia/cargarResultado';
+import { asignarColaborador } from '@/services/organizadores/asignarColaborador';
 import { seguir } from '@/services/notificaciones/seguir';
 import { exigirAmbienteDePruebas } from './_guarda';
 import {
@@ -362,6 +363,23 @@ export async function sembrarDemo(): Promise<ResumenSiembra> {
     usuario: 'solicitante',
     nombre: 'Iván Cabrera',
     fotoUrl: IMAGEN('personas', 'ivan'),
+  });
+  /**
+   * El planillero —lo que en la cancha es el árbitro o el veedor que
+   * carga la planilla—. No hay un rol de árbitro: es el **Colaborador**,
+   * que se asigna a un torneo puntual y no a la organización (D-06b,
+   * D-32). Puede cargar resultados, tarjetas y goles, y programar
+   * partidos; no puede tocar la configuración del torneo, resolver
+   * inscripciones ni asignar a otros colaboradores.
+   *
+   * Se siembra asignado a un solo torneo a propósito: entrando con esta
+   * cuenta se ve que "Apertura Palermo" se gestiona y que los otros dos
+   * torneos de la misma organización no, que es toda la diferencia con
+   * el Administrador.
+   */
+  const colaborador = await crearUsuarioDemo({
+    usuario: 'colaborador',
+    nombre: 'Hugo Benítez',
   });
   const rival = await crearUsuarioDemo({ usuario: 'rival', nombre: 'Lucas Medina' });
   const capitanRosario = await crearUsuarioDemo({
@@ -712,7 +730,15 @@ export async function sembrarDemo(): Promise<ResumenSiembra> {
     nombre: '[DEMO] Apertura Palermo F5',
     estado: `in_progress (${cargadosEnCurso}/6 jugados)`,
   });
+  // El planillero, sobre el único torneo que tiene partidos por cargar:
+  // quedan dos de seis sin jugar, así que entrando con esta cuenta hay
+  // algo real que cargar y no sólo resultados para mirar.
+  await asignarColaborador(
+    { torneoId: enCurso.id, usuarioId: colaborador.usuarioId },
+    organizador.contexto,
+  );
   console.log(`  en curso: [DEMO] Apertura Palermo F5 — ${cargadosEnCurso}/6 partidos jugados`);
+  console.log(`  colaborador asignado a ese torneo: ${colaborador.nombre}`);
 
   /** 2. Finalizado, con campeón. */
   const finalizado = await crearTorneo(
@@ -925,6 +951,7 @@ export async function sembrarDemo(): Promise<ResumenSiembra> {
       ['delegada', delegada],
       ['seguidor', seguidor],
       ['solicitante', solicitante],
+      ['colaborador', colaborador],
       ['capitana Rosario', capitanRosario],
       ['capitán Posadas', capitanPosadas],
       ['sin confirmar', sinConfirmar],

@@ -22,7 +22,12 @@ export default async function PaginaInvitarIntegrante({
 
   const perfil = await obtenerMiPerfil(undefined, contexto);
   const roles = await obtenerRolesEnEquipo(perfil.id, id);
-  if (!roles.includes('captain') && !roles.includes('delegate')) redirect(`/equipo/${id}`);
+  // Cualquier integrante activo, igual que `gestionar_plantel` en el
+  // servicio: el equipo se gestiona entre todos. La regla vieja —capitán
+  // o delegado— quedó acá cuando se abrió el permiso, así que a la
+  // jugadora le mostrábamos el botón y la pantalla la rebotaba a la
+  // ficha. Reportado en vivo.
+  if (roles.length === 0) redirect(`/equipo/${id}`);
 
   return (
     <main className={styles.pagina}>

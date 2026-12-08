@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/Badge';
 import { useAvisos } from '@/components/avisos/Avisos';
 import { Escudo } from '@/components/Escudo';
-import { useDejarEquipo } from './useDejarEquipo';
 import styles from './pagina.module.css';
 
 interface Props {
@@ -15,7 +14,10 @@ interface Props {
   fotoUrl: string | null;
   rolesEquipo: Array<'captain' | 'delegate' | 'player' | 'coach'>;
   esUnoMismo: boolean;
+  /** Designar roles sigue siendo del capitán. */
   esCapitanViewer: boolean;
+  /** Sacar a otra persona del plantel: capitán o delegado. */
+  puedeQuitarIntegrantes: boolean;
 }
 
 const ROLES_DESIGNABLES: Array<{
@@ -48,15 +50,13 @@ export function FilaIntegranteGestion({
   rolesEquipo,
   esUnoMismo,
   esCapitanViewer,
+  puedeQuitarIntegrantes,
 }: Props) {
   const router = useRouter();
   const [enviando, setEnviando] = useState<string | null>(null);
   const avisos = useAvisos();
   const [masOpciones, setMasOpciones] = useState(false);
   const esCapitan = rolesEquipo.includes('captain');
-  // Irse del equipo es la misma acción que ofrece `PanelDejarEquipo` a
-  // quien no gestiona nada: una sola implementación para las dos.
-  const { dejarEquipo, enviando: saliendo } = useDejarEquipo(equipoId, perfilId);
 
   async function llamar(clave: string, url: string, body: object, mensajeExito: string) {
     setEnviando(clave);
@@ -124,7 +124,16 @@ export function FilaIntegranteGestion({
   // anotarse o borrarse como jugador: es la forma de entrar a la lista
   // de buena fe con goles y tarjetas.
   const yoComoJugador = esUnoMismo && esCapitanViewer;
-  const puedeQuitarRapido = esUnoMismo ? !esCapitan : esCapitanViewer && !esCapitan;
+  /**
+   * Sacar a alguien del plantel: capitán o delegado, y no al capitán
+   * —ése se va designando reemplazo (`CAPITAN_SIN_REEMPLAZO`)—.
+   *
+   * Sobre la propia fila no hay ×: irse del equipo es `PanelDejarEquipo`,
+   * al pie de la pantalla, con el texto a la vista. La × en la fila
+   * propia decía "Dejar el equipo" sólo en el `title`, y era la única
+   * acción que un jugador tenía acá; reportado en vivo.
+   */
+  const puedeQuitarRapido = !esUnoMismo && puedeQuitarIntegrantes && !esCapitan;
 
   return (
     <div className={styles.filaIntegrante}>
@@ -145,10 +154,10 @@ export function FilaIntegranteGestion({
           <button
             type="button"
             className={styles.botonQuitarFila}
-            title={esUnoMismo ? 'Dejar el equipo' : `Quitar a ${nombreVisible} del plantel`}
-            aria-label={esUnoMismo ? 'Dejar el equipo' : `Quitar a ${nombreVisible} del plantel`}
-            onClick={esUnoMismo ? dejarEquipo : quitarDelPlantel}
-            disabled={enviando !== null || saliendo}
+            title={`Quitar a ${nombreVisible} del plantel`}
+            aria-label={`Quitar a ${nombreVisible} del plantel`}
+            onClick={quitarDelPlantel}
+            disabled={enviando !== null}
           >
             ×
           </button>

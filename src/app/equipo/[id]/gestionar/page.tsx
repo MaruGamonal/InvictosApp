@@ -27,13 +27,12 @@ export const metadata: Metadata = { title: conNombreProducto('Gestionar equipo')
  * autenticada, no pública. Por eso el "Dejar equipo" y las acciones de
  * Capitán/Delegado se resuelven acá y no en `/equipo/[id]`.
  *
- * **Quien no es Capitán ni Delegado ve otra pantalla.** Veía esta:
- * titulada "Gestionar <equipo>", con el plantel entero —el mismo que
- * acababa de ver en la ficha— y una × chiquita al lado de su propio
- * nombre, que era "dejar el equipo" sin decirlo. Prometía una gestión
- * que esa persona no tiene y escondía la única acción que sí tiene.
- * Reportado en vivo. El permiso no cambia: cualquier integrante entra
- * acá, pero lo que encuentra ahora es lo que puede hacer.
+ * **La pantalla es de todo el plantel**, con cualquier rol: el equipo se
+ * gestiona entre todos. Hubo una versión que le mostraba a quien no era
+ * capitán ni delegado un párrafo y un botón para irse, correcta mientras
+ * no podía hacer nada más; cuando el permiso se abrió en los servicios y
+ * esto no se tocó, los jugadores quedaron con el permiso y sin la
+ * pantalla (reportado en vivo).
  */
 export default async function PaginaGestionarEquipo({
   params,
@@ -48,8 +47,22 @@ export default async function PaginaGestionarEquipo({
   const roles = await obtenerRolesEnEquipo(perfil.id, id);
   if (roles.length === 0) redirect(`/equipo/${id}`);
 
+  /**
+   * Tres niveles, los mismos que `verificarPermisoEquipo`:
+   *
+   * - **integrar el plantel** alcanza para esta pantalla entera —
+   *   editar, invitar, resolver solicitudes—, desde que el equipo se
+   *   gestiona entre todos;
+   * - **capitán o delegado** para sacar a otra persona;
+   * - **capitán** para designar roles y archivar el equipo.
+   *
+   * Antes la pantalla era de capitán y delegado, y al resto le mostraba
+   * un párrafo y un botón para irse. Abrir el permiso en el servicio sin
+   * tocar esto dejó a los jugadores con el permiso y sin la pantalla —
+   * reportado en vivo.
+   */
   const esCapitan = roles.includes('captain');
-  const puedeGestionar = esCapitan || roles.includes('delegate');
+  const puedeQuitarIntegrantes = esCapitan || roles.includes('delegate');
 
   let equipo;
   try {
@@ -57,23 +70,6 @@ export default async function PaginaGestionarEquipo({
   } catch (error) {
     if (esErrorDeAplicacion(error) && error.codigo === 'NO_ENCONTRADO') notFound();
     throw error;
-  }
-
-  if (!puedeGestionar) {
-    return (
-      <main className={styles.pagina}>
-        <CabeceraDeTarea
-          volverA={`/equipo/${id}`}
-          contexto={equipo.nombre}
-          titulo="Gestionar equipo"
-        />
-        <p className={styles.textoIntegrante}>
-          Sos parte del plantel. Quien lleva el equipo —capitán o delegado— es quien lo edita,
-          invita y arma las listas de buena fe.
-        </p>
-        <PanelDejarEquipo equipoId={id} perfilId={perfil.id} />
-      </main>
-    );
   }
 
   const [gestion, provincias] = await Promise.all([
@@ -115,6 +111,7 @@ export default async function PaginaGestionarEquipo({
               rolesEquipo={integrante.rolesEquipo}
               esUnoMismo={integrante.perfilId === perfil.id}
               esCapitanViewer={esCapitan}
+              puedeQuitarIntegrantes={puedeQuitarIntegrantes}
             />
           ))}
           {gestion.invitacionesPendientes.map((invitacion) => (
@@ -135,6 +132,14 @@ export default async function PaginaGestionarEquipo({
 
         <PanelPendientes equipoId={id} solicitudesPendientes={gestion.solicitudesPendientes} />
       </section>
+
+      {/* El capitán no se va sin designar reemplazo: pasa la capitanía
+          desde "Más opciones" de la otra persona y ahí sí puede irse. */}
+      {!esCapitan && (
+        <section className={styles.seccion}>
+          <PanelDejarEquipo equipoId={id} perfilId={perfil.id} />
+        </section>
+      )}
 
       {esCapitan && (
         <section className={styles.seccion}>
