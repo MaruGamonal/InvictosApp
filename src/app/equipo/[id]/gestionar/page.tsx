@@ -17,6 +17,7 @@ import { BotonArchivarEquipo } from './BotonArchivarEquipo';
 import { PanelDejarEquipo } from './PanelDejarEquipo';
 import styles from './pagina.module.css';
 import { CabeceraDeTarea } from '@/components/CabeceraDeTarea';
+import { PanelCompartirLink } from '@/components/compartir/PanelCompartirLink';
 
 export const metadata: Metadata = { title: conNombreProducto('Gestionar equipo') };
 
@@ -124,6 +125,20 @@ export default async function PaginaGestionarEquipo({
               rol={invitacion.rol}
             />
           ))}
+        </div>
+
+        {/* El camino corto para sumar gente: el link de la ficha. Quien lo
+            abre toca "Sumarme" y ya queda en el plantel (UC-53). La
+            invitación por email queda como la otra forma. */}
+        <div className={styles.bloqueSumarGente}>
+          <p className={styles.notaSumarGente}>
+            <strong>Sumá gente al plantel:</strong> mandá el link, tocan Sumarme y ya están adentro.
+          </p>
+          <PanelCompartirLink
+            url={`${process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'}/equipo/${id}`}
+            titulo={equipo.nombre}
+            mensaje={`Sumate a ${equipo.nombre} en la app para jugar los torneos con nosotros:`}
+          />
         </div>
 
         <Link href={`/equipo/${id}/gestionar/invitar`} className={styles.enlaceInvitar}>

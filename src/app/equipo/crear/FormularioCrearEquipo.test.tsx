@@ -42,7 +42,7 @@ describe('FormularioCrearEquipo', () => {
     completarCampos(getByLabelText, getByRole);
     fireEvent.click(getByRole('button', { name: 'Crear equipo' }));
 
-    await waitFor(() => expect(assign).toHaveBeenCalledWith('/equipo/eq-nuevo'));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/equipo/eq-nuevo/creado'));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/equipos',
@@ -83,7 +83,7 @@ describe('FormularioCrearEquipo', () => {
     expect(datosFormulario.get('equipoId')).toBe('eq-nuevo');
     expect(datosFormulario.get('archivo')).toBe(archivo);
 
-    await waitFor(() => expect(assign).toHaveBeenCalledWith('/equipo/eq-nuevo'));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/equipo/eq-nuevo/creado'));
   });
 
   it('si crear el equipo falla, muestra el error y no navega', async () => {
@@ -171,9 +171,9 @@ describe('FormularioCrearEquipo', () => {
 
     await waitFor(() => expect(getByText('No pudimos guardar la imagen.')).toBeTruthy());
     expect(getByText('Equipo creado')).toBeTruthy();
-    expect(getByRole('link', { name: 'Ir al equipo' })).toHaveProperty(
+    expect(getByRole('link', { name: 'Seguir' })).toHaveProperty(
       'href',
-      expect.stringContaining('/equipo/eq-nuevo'),
+      expect.stringContaining('/equipo/eq-nuevo/creado'),
     );
     expect(assign).not.toHaveBeenCalled();
   });

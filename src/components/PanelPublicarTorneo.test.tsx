@@ -29,14 +29,13 @@ function montar(extra: Partial<PanelPublicarTorneoProps> = {}) {
     organizacionVerificada: true,
     limitePublicadosAlcanzado: false,
     camposFaltantes: [],
-    destinoAlPublicar: '/torneo/t-1/gestionar',
     ...extra,
   };
   return render(<PanelPublicarTorneo {...props} />);
 }
 
 describe('PanelPublicarTorneo', () => {
-  it('al publicar, llama a la API y navega al destino', async () => {
+  it('al publicar, llama a la API y va a la pantalla de festejo con el link', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });
     vi.stubGlobal('fetch', fetchMock);
 
@@ -49,25 +48,30 @@ describe('PanelPublicarTorneo', () => {
         expect.objectContaining({ method: 'POST', body: JSON.stringify({ torneoId: 't-1' }) }),
       ),
     );
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/torneo/t-1/gestionar'));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/torneo/t-1/publicado'));
   });
 
   /**
-   * En el Resumen de la gestión no hay adónde ir: ya se está ahí. Antes
-   * este panel solo sabía navegar, porque solo existía como último paso
-   * del alta.
+   * Sin verificar, el torneo se publica pero no entra a las búsquedas.
+   * La noticia la da la pantalla de festejo, al lado del link: compartir
+   * es justamente cómo lo van a encontrar.
    */
-  it('sin destino, refresca en vez de navegar', async () => {
+  it('publicado sin listar, va igual a la pantalla de festejo', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) }),
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ok: true,
+          data: { motivoNoListado: 'organizacion_no_verificada' },
+        }),
+      }),
     );
 
-    const { getByText } = montar({ destinoAlPublicar: undefined });
+    const { getByText } = montar({ organizacionVerificada: false });
     fireEvent.click(getByText('Publicar torneo'));
 
-    await waitFor(() => expect(refresh).toHaveBeenCalled());
-    expect(push).not.toHaveBeenCalled();
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/torneo/t-1/publicado'));
   });
 
   it('si publicar falla, muestra el error y no navega', async () => {
@@ -205,55 +209,6 @@ describe('PanelPublicarTorneo — sin verificar (D-51)', () => {
 
     expect(getByText(/Ya tenés un torneo publicado/)).toBeTruthy();
     expect(queryByText(/el torneo se comparte por enlace/)).toBeNull();
-  });
-
-  /**
-   * Publicar sin verificar no falla: el torneo nace no listado. La
-   * pantalla tiene que decirlo acá, no irse sin avisar.
-   */
-  it('si el torneo quedó no listado, lo explica y ofrece verificar en vez de navegar', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          ok: true,
-          data: { visibilidad: 'unlisted', motivoNoListado: 'organizacion_no_verificada' },
-        }),
-      }),
-    );
-
-    const { getByText, getByRole } = montar({ organizacionVerificada: false });
-    fireEvent.click(getByText('Publicar torneo'));
-
-    await waitFor(() => expect(getByText(/Tu torneo está publicado/)).toBeTruthy());
-    expect(getByText(/no aparece en las búsquedas/)).toBeTruthy();
-    expect(getByRole('button', { name: 'Verificar ahora' })).toBeTruthy();
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  /**
-   * Quien no es Titular no puede pedirla: no se le ofrece, y tampoco se
-   * le explica el permiso. La noticia sí le sirve y se queda.
-   */
-  it('a quien no es Titular le da la noticia, sin botón ni explicación del permiso', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({ ok: true, data: { motivoNoListado: 'organizacion_no_verificada' } }),
-      }),
-    );
-
-    const { getByText, queryByRole, queryByText } = montar({
-      organizacionVerificada: false,
-      soyTitular: false,
-    });
-    fireEvent.click(getByText('Publicar torneo'));
-
-    await waitFor(() => expect(getByText(/Tu torneo está publicado/)).toBeTruthy());
-    expect(queryByRole('button', { name: 'Verificar ahora' })).toBeNull();
-    expect(queryByText(/La verificación la pide/)).toBeNull();
   });
 
   /** El límite de un torneo publicado se levanta verificando: la salida va ahí. */

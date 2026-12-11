@@ -320,3 +320,17 @@
   opacity: 0.6;
   cursor: default;
 }
+
+/* El link para sumar gente, al pie del plantel. */
+.bloqueSumarGente {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.notaSumarGente {
+  margin: 0;
+  font: 400 14px/1.45 var(--fuente-texto);
+  color: var(--color-texto);
+}

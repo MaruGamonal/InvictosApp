@@ -90,7 +90,8 @@ export async function generateMetadata({
     openGraph: {
       title: equipo.nombre,
       description: descripcion,
-      images: equipo.escudoUrl ? [{ url: equipo.escudoUrl }] : undefined,
+      // La imagen la dibuja `opengraph-image.tsx`: escudo, nombre y
+      // "Sumate al plantel", también para los equipos sin escudo.
     },
   };
 }
