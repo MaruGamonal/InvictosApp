@@ -9,6 +9,7 @@ import {
   imagenComoDataUri,
   tamanoDelNombre,
 } from '@/lib/imagenesParaCompartir';
+import { rachaVisible, textoRacha } from '@/lib/rachaYCaminoAlScore';
 import { obtenerEquipoPublico } from '@/services/equipos/obtenerEquipoPublico';
 
 export { TAMANO };
@@ -17,7 +18,9 @@ export { TAMANO };
  * La imagen que se ve al pegar el link de un equipo en un grupo. El
  * link del equipo es, sobre todo, una invitación —quien lo abre toca
  * "Sumarme" y queda en el plantel (UC-53)—, así que la tarjeta lo dice:
- * escudo, nombre y "Sumate al plantel".
+ * escudo, nombre y "Sumate al plantel". Si el equipo viene invicto
+ * desde 3 partidos, la racha reemplaza la cantidad de integrantes:
+ * es lo que más ganas da de compartir (M2).
  *
  * Antes la vista previa era el escudo solo, si había, y sin escudo
  * —la mayoría de los equipos nuevos— el link salía sin imagen.
@@ -37,6 +40,7 @@ export async function dibujarImagenDelEquipo(id: string): Promise<ImageResponse>
     .join(' · ');
   const cantidad = equipo.plantel.length;
   const archivado = equipo.estado === 'archived';
+  const racha = rachaVisible(equipo.rachaInvicta);
 
   return new ImageResponse(
     <div
@@ -133,10 +137,17 @@ export async function dibujarImagenDelEquipo(id: string): Promise<ImageResponse>
             Sumate al plantel
           </span>
         )}
-        <span style={{ fontSize: 28, color: PALETA.grisClaroSobreOscuro }}>
-          {cantidad === 0
-            ? 'Equipo nuevo'
-            : `${cantidad} ${cantidad === 1 ? 'integrante' : 'integrantes'} en el plantel`}
+        <span
+          style={{
+            fontSize: 28,
+            color: racha ? PALETA.blanco : PALETA.grisClaroSobreOscuro,
+          }}
+        >
+          {racha
+            ? textoRacha(equipo.rachaInvicta)
+            : cantidad === 0
+              ? 'Equipo nuevo'
+              : `${cantidad} ${cantidad === 1 ? 'integrante' : 'integrantes'} en el plantel`}
         </span>
       </div>
     </div>,
