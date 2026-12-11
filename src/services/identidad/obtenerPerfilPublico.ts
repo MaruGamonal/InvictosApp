@@ -74,6 +74,17 @@ export const obtenerPerfilPublico: Servicio<ObtenerPerfilPublicoInput, PerfilPub
   // Un equipo puede tener más de una fila histórica (p. ej. jugadora y
   // luego capitana): `DISTINCT ON` se queda con el vínculo más reciente
   // por equipo — la lista muestra la trayectoria, no cada cambio de rol.
+  //
+  // **Los equipos archivados no están.** Un equipo archivado ya no
+  // aparece en la búsqueda ni admite solicitudes: está fuera del
+  // producto, y seguir mostrándolo en la ficha de cada jugador lo
+  // dejaba medio vivo —con enlace y escudo— en el único lugar que no
+  // se había tocado. Reportado en vivo. Es la misma condición que usan
+  // `buscarEquipos` y `buscarPerfilesParaInvitar`.
+  //
+  // El costo, dicho: con el equipo se va también su tramo de
+  // trayectoria. Los números del jugador —goles, tarjetas, veces
+  // figura— no dependen de esta consulta y siguen estando.
   const { rows: equipos } = await pool.query<{
     id: string;
     nombre: string;
@@ -97,6 +108,7 @@ export const obtenerPerfilPublico: Servicio<ObtenerPerfilPublicoInput, PerfilPub
      FROM integrante_equipo ie
      JOIN equipo e ON e.id = ie.equipo_id
      WHERE ie.perfil_id = $1 AND ie.estado_vinculo IN ('active', 'left')
+       AND e.estado = 'active'
      ORDER BY e.id, ie.fecha_incorporacion DESC NULLS LAST`,
     [datos.perfilId],
   );
