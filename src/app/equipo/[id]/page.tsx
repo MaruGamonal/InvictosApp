@@ -1,5 +1,7 @@
 import { rachaVisible, textoRacha } from '@/lib/rachaYCaminoAlScore';
 import { CaminoAlScore } from './_CaminoAlScore';
+import { listarHitos } from '@/services/hitos/listarHitos';
+import { Insignias } from '@/components/historial/Insignias';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -102,6 +104,7 @@ export default async function PaginaEquipoPublico({ params }: { params: Promise<
   const { id } = await params;
   const equipo = await obtenerEquipoCacheado(id);
   if (!equipo) notFound();
+  const hitos = await listarHitos({ equipoId: id }, CONTEXTO_PUBLICO);
   // Archivado sigue teniendo ficha pública —los resultados que jugó no
   // dejan de haber pasado— pero ya no admite seguidores ni pedidos para
   // sumarse, y el chip lo dice en vez de que la pantalla se vea igual
@@ -292,6 +295,13 @@ export default async function PaginaEquipoPublico({ params }: { params: Promise<
               </section>
             )}
           </div>
+        )}
+
+        {hitos.length > 0 && (
+          <section id="logros">
+            <h2 className={styles.tituloSeccion}>Logros</h2>
+            <Insignias hitos={hitos} />
+          </section>
         )}
 
         {equipo.historial.some((t) => t.torneoEstado === 'in_progress') && (

@@ -23,10 +23,23 @@ test.describe('el perfil público del jugador', () => {
 
   test('lista el torneo jugado, con el equipo y los goles', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Torneos jugados' })).toBeVisible();
-    await expect(page.getByText(escenario.torneoNombre)).toBeVisible();
+    // `exact`: el nombre del torneo también aparece en sus insignias.
+    await expect(page.getByText(escenario.torneoNombre, { exact: true })).toBeVisible();
     await expect(page.getByText('⚽ 3 goles')).toBeVisible();
     // UC-38: el dato que no existía hasta que hubo alineación por partido.
     await expect(page.getByText('1 partido', { exact: true })).toBeVisible();
+  });
+
+  /** Los tres goles del escenario son en un mismo partido: primer gol y hat-trick. */
+  test('muestra sus logros, y cada uno lleva al partido que lo dio', async ({ page }) => {
+    await expect(page.getByRole('heading', { name: 'Logros' })).toBeVisible();
+    const hatTrick = page.getByRole('link', { name: /Hat-trick/ });
+    await expect(hatTrick).toBeVisible();
+    await expect(page.getByRole('link', { name: /Primer gol/ })).toBeVisible();
+    await expect(hatTrick).toHaveAttribute(
+      'href',
+      `/torneo/${escenario.torneoId}/partido/${escenario.partidoConResultadoId}`,
+    );
   });
 
   /** Los totales de la carrera, arriba de todo: lo primero que se busca. */

@@ -13,6 +13,7 @@ import {
 import { invalidarCacheEquipo, invalidarCacheTorneo } from '@/lib/cache';
 import { notificar } from '@/services/notificaciones/notificar';
 import { aplicarResultadoAPosicion } from '@/services/posiciones/_recalcularPosicion';
+import { recalcularHitosDespuesDelPartido } from '@/services/hitos/recalcularHitos';
 
 /**
  * UC-31 — El servicio más invocado del sistema (`11`, T15): **nunca puede
@@ -611,6 +612,10 @@ export const cargarResultado: Servicio<CargarResultadoInput, CargarResultadoResu
     },
     contexto,
   );
+
+  // Recargar puede dar hitos (si quedó confirmado) o sacarlos (si un
+  // resultado confirmado vuelve a revisión): se recalcula siempre.
+  await recalcularHitosDespuesDelPartido(datos.partidoId);
 
   return {
     estado: 'played',

@@ -5,6 +5,7 @@ import { crearError } from '@/lib/errores';
 import { validarEntrada } from '@/lib/validacion';
 import { invalidarCacheEquipo, invalidarCacheTorneo } from '@/lib/cache';
 import { puedeResponderPorElEquipo, resolverEquipoQueResponde } from './_rival';
+import { recalcularHitosDespuesDelPartido } from '@/services/hitos/recalcularHitos';
 
 /**
  * T26, `10` 6.1 — Confirma un resultado que está `loaded`. Es el único
@@ -87,6 +88,8 @@ export const confirmarResultado: Servicio<ConfirmarResultadoInput, ResultadoConf
   invalidarCacheTorneo(partido.torneo_id);
   invalidarCacheEquipo(partido.equipo_local_id);
   invalidarCacheEquipo(partido.equipo_visitante_id);
+
+  await recalcularHitosDespuesDelPartido(datos.partidoId);
 
   return { estadoResultado: 'confirmed', confirmadoPorVencimiento: contexto.esSistema };
 };

@@ -8,9 +8,9 @@ import {
 } from './preferencias';
 
 /**
- * UC-47 — Las seis categorías de preferencia con su estado actual.
+ * UC-47 — Las siete categorías de preferencia con su estado actual.
  * Ausencia de fila en `preferencia_notificacion` es el default (todo
- * prendido, `06` D-53), así que esto siempre devuelve las seis, nunca
+ * prendido, `06` D-53), así que esto siempre devuelve las siete, nunca
  * solo las que el usuario tocó alguna vez.
  */
 export interface PreferenciaCategoria {

@@ -249,6 +249,7 @@ const CATALOGO: Record<Campo, Record<string, Etiqueta>> = {
       color: 'advertencia',
     },
     result_published: { etiqueta: 'Nuevo resultado en un torneo que seguís', color: 'neutro' },
+    milestone_reached: { etiqueta: 'Conseguiste un logro', color: 'neutro' },
   },
 };
 

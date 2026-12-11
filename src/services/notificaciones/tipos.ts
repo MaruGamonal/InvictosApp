@@ -23,6 +23,7 @@ export const TIPOS_NOTIFICACION = [
   'tournament_cancelled',
   'tournament_rules_updated',
   'result_published',
+  'milestone_reached',
 ] as const;
 
 export type TipoNotificacion = (typeof TIPOS_NOTIFICACION)[number];
@@ -32,6 +33,7 @@ const TIPOS_INFORMATIVOS = new Set<TipoNotificacion>([
   'tournament_started',
   'tournament_finished',
   'result_published',
+  'milestone_reached',
 ]);
 
 export function esAccionable(tipo: TipoNotificacion): boolean {

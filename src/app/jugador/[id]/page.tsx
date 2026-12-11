@@ -14,6 +14,8 @@ import {
   type PerfilPublico,
 } from '@/services/identidad/obtenerPerfilPublico';
 import { obtenerHistorialDelJugador } from '@/services/identidad/obtenerHistorialDelJugador';
+import { listarHitos } from '@/services/hitos/listarHitos';
+import { Insignias } from '@/components/historial/Insignias';
 import { NumerosDelJugador } from '@/components/historial/NumerosDelJugador';
 import { TorneosJugados } from '@/components/historial/TorneosJugados';
 import styles from './pagina.module.css';
@@ -83,7 +85,10 @@ export default async function PaginaPerfilPublico({ params }: { params: Promise<
   const perfil = await obtenerPerfilOFallar(id);
   // Después del perfil y no en paralelo: si el id no existe, la página
   // ya cortó con su 404 y esta consulta no llega a hacerse.
-  const historial = await obtenerHistorialDelJugador({ perfilId: perfil.id }, CONTEXTO_PUBLICO);
+  const [historial, hitos] = await Promise.all([
+    obtenerHistorialDelJugador({ perfilId: perfil.id }, CONTEXTO_PUBLICO),
+    listarHitos({ perfilId: perfil.id }, CONTEXTO_PUBLICO),
+  ]);
 
   return (
     <div className={styles.pagina}>
@@ -112,6 +117,13 @@ export default async function PaginaPerfilPublico({ params }: { params: Promise<
           <section className={styles.seccionNumeros}>
             <h2 className={styles.tituloSeccion}>Números</h2>
             <NumerosDelJugador historial={historial} />
+          </section>
+        )}
+
+        {hitos.length > 0 && (
+          <section id="logros">
+            <h2 className={styles.tituloSeccion}>Logros</h2>
+            <Insignias hitos={hitos} />
           </section>
         )}
 

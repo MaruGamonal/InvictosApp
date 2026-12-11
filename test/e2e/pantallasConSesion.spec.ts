@@ -193,7 +193,9 @@ test.describe('la gestión de un equipo, con sesión de capitán', () => {
     await expectNumero(page, 'Goles', '3');
     await expectNumero(page, 'Jugador del partido', '1');
     await expectNumero(page, 'Amarillas', '1');
-    await expect(page.getByText(escenario.torneoNombre)).toBeVisible();
+    // `exact`: el nombre del torneo también aparece en sus insignias.
+    await expect(page.getByText(escenario.torneoNombre, { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tus logros' })).toBeVisible();
   });
 
   test('la lista de buena fe de su equipo abre', async ({ page }) => {

@@ -7,7 +7,8 @@ import type { TipoNotificacion } from './tipos';
  * mapean acá (`team_join_requested`, `roster_required`,
  * `result_pending_confirmation`, etc.) siguen la regla global de D-53
  * sin que el usuario pueda tocarlos todavía — el diseño aprobado
- * muestra exactamente estas seis, no las dieciséis.
+ * muestra exactamente estas seis, no las dieciséis. La séptima,
+ * `milestones`, se sumó con los hitos (gamificación, etapa 3).
  */
 export const CATEGORIAS_PREFERENCIA = [
   'team_invitation',
@@ -16,6 +17,7 @@ export const CATEGORIAS_PREFERENCIA = [
   'followed_results',
   'tournament_started',
   'tournament_finished',
+  'milestones',
 ] as const;
 export type CategoriaPreferencia = (typeof CATEGORIAS_PREFERENCIA)[number];
 
@@ -28,6 +30,7 @@ const CATEGORIA_POR_TIPO: Partial<Record<TipoNotificacion, CategoriaPreferencia>
   result_published: 'followed_results',
   tournament_started: 'tournament_started',
   tournament_finished: 'tournament_finished',
+  milestone_reached: 'milestones',
 };
 
 export function categoriaDePreferencia(tipo: TipoNotificacion): CategoriaPreferencia | null {

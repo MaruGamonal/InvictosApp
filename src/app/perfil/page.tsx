@@ -14,6 +14,8 @@ import { conNombreProducto } from '@/lib/nombreProducto';
 import { obtenerHistorialDelJugador } from '@/services/identidad/obtenerHistorialDelJugador';
 import { NumerosDelJugador } from '@/components/historial/NumerosDelJugador';
 import { TorneosJugados } from '@/components/historial/TorneosJugados';
+import { Insignias } from '@/components/historial/Insignias';
+import { listarHitos } from '@/services/hitos/listarHitos';
 import styles from './pagina.module.css';
 
 export const metadata: Metadata = { title: conNombreProducto('Mi perfil') };
@@ -27,7 +29,10 @@ export default async function PaginaPerfil() {
     obtenerMiPerfil(undefined, contexto),
     crearClienteServidor(),
   ]);
-  const historial = await obtenerHistorialDelJugador({ perfilId: perfil.id }, contexto);
+  const [historial, hitos] = await Promise.all([
+    obtenerHistorialDelJugador({ perfilId: perfil.id }, contexto),
+    listarHitos({ perfilId: perfil.id }, contexto),
+  ]);
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -68,6 +73,15 @@ export default async function PaginaPerfil() {
             </>
           )}
         </section>
+
+        {hitos.length > 0 && (
+          <section id="logros" className={styles.seccion} aria-labelledby="titulo-logros">
+            <h2 id="titulo-logros" className={styles.tituloSeccion}>
+              Tus logros
+            </h2>
+            <Insignias hitos={hitos} />
+          </section>
+        )}
 
         <span className={styles.tituloSeccion}>Tu cuenta</span>
         <dl className={styles.tarjetaDatos}>

@@ -12,6 +12,7 @@ const ETIQUETAS: Record<CategoriaPreferencia, string> = {
   followed_results: 'Resultados de lo que sigo',
   tournament_started: 'Inicio de un torneo',
   tournament_finished: 'Final de un torneo',
+  milestones: 'Tus logros',
 };
 
 interface Props {
