@@ -1,0 +1,40 @@
+.envoltorio {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mapa {
+  height: 260px;
+  width: 100%;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  /* Leaflet apila sus paneles con z-index altos; sin contexto propio, el
+     mapa se dibuja encima del panel de sugerencias del buscador. */
+  isolation: isolate;
+  z-index: 0;
+}
+
+.ayuda,
+.estado {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-texto-secundario);
+}
+
+/*
+ * El pin, dibujado acá y no con el icono por defecto de Leaflet: el
+ * suyo apunta a imágenes relativas a su CSS que el empaquetado de Next
+ * no reescribe, y se ve como un cuadrado roto.
+ */
+.pin span {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 3px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--acento-oscuro);
+  border: 2px solid var(--color-superficie);
+  box-shadow: var(--sombra-tarjeta);
+}

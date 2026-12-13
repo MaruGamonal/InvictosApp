@@ -1,7 +1,18 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import styles from './BuscadorDireccionTorneo.module.css';
+import type { Punto } from './MapaParaMarcar';
+
+/**
+ * Leaflet pesa, y sólo hace falta si abren el mapa: se carga recién
+ * entonces. `ssr: false` porque necesita `window`.
+ */
+const MapaParaMarcar = dynamic(() => import('./MapaParaMarcar').then((m) => m.MapaParaMarcar), {
+  ssr: false,
+  loading: () => <p className={styles.estado}>Cargando el mapa…</p>,
+});
 
 export interface UbicacionSeleccionada {
   direccion: string;
@@ -55,6 +66,17 @@ export function BuscadorDireccionTorneo({ id, value, onChange, ciudad }: Props) 
   const [sugerencias, setSugerencias] = useState<SugerenciaDireccion[]>([]);
   const [motivo, setMotivo] = useState<Motivo>('sin_resultados');
   const [buscando, setBuscando] = useState(false);
+  const [mapaAbierto, setMapaAbierto] = useState(false);
+  const [centro, setCentro] = useState<Punto | null>(null);
+  /**
+   * Si ya se sabe dónde abrir el mapa. Hace falta aparte de `centro`
+   * porque el mapa lee el centro **una sola vez, al montarse**: sin
+   * esperar, Leaflet terminaba de cargar antes que la geocodificación
+   * de la ciudad y el mapa abría en todo el país. Visto abriéndolo: con
+   * Rosario elegida, encuadraba Argentina entera.
+   */
+  const [centroListo, setCentroListo] = useState(false);
+  const [marcador, setMarcador] = useState<Punto | null>(null);
   const contenedorRef = useRef<HTMLDivElement>(null);
   const idPanel = useId();
 
@@ -122,6 +144,64 @@ export function BuscadorDireccionTorneo({ id, value, onChange, ciudad }: Props) 
     };
   }, [texto, ciudad]);
 
+  /**
+   * Dónde abrir el mapa: en la ciudad elegida. Se pregunta una sola vez,
+   * al abrirlo, con la misma ruta de búsqueda — una ciudad sí la
+   * encuentra siempre, que es justo lo que no pasa con las canchas.
+   */
+  useEffect(() => {
+    if (!mapaAbierto || !ciudad || centroListo) return;
+    let cancelado = false;
+    void (async () => {
+      try {
+        const respuesta = await fetch(
+          `/api/geocodificacion/buscar?q=${encodeURIComponent(ciudad)}`,
+        );
+        const cuerpo = respuesta.ok ? await respuesta.json() : null;
+        const primera = cuerpo?.data?.resultados?.[0] as SugerenciaDireccion | undefined;
+        if (cancelado) return;
+        if (primera) setCentro({ latitud: primera.latitud, longitud: primera.longitud });
+      } catch {
+        // Sin centro, el mapa abre en el país: se puede navegar igual.
+      } finally {
+        if (!cancelado) setCentroListo(true);
+      }
+    })();
+    return () => {
+      cancelado = true;
+    };
+  }, [mapaAbierto, ciudad, centroListo]);
+
+  /**
+   * El pin manda las coordenadas, y si todavía no escribieron nada se
+   * pide la calle más cercana para que el torneo no quede con un punto
+   * y ningún texto. Si ya había texto, no se pisa: lo que escribió esa
+   * persona sabe más que la calle de al lado.
+   */
+  const marcarEnElMapa = useCallback(
+    (punto: Punto) => {
+      setMarcador(punto);
+      onChange({ direccion: texto, latitud: punto.latitud, longitud: punto.longitud });
+      if (texto.trim()) return;
+      void (async () => {
+        try {
+          const respuesta = await fetch(
+            `/api/geocodificacion/inversa?lat=${punto.latitud}&lon=${punto.longitud}`,
+          );
+          const cuerpo = respuesta.ok ? await respuesta.json() : null;
+          const direccion = cuerpo?.data?.direccion as string | null | undefined;
+          if (direccion) {
+            setTexto(direccion);
+            onChange({ direccion, latitud: punto.latitud, longitud: punto.longitud });
+          }
+        } catch {
+          // El pin ya vale: las coordenadas se guardaron igual.
+        }
+      })();
+    },
+    [onChange, texto],
+  );
+
   function alEscribir(nuevoTexto: string) {
     setTexto(nuevoTexto);
     setAbierto(true);
@@ -173,6 +253,25 @@ export function BuscadorDireccionTorneo({ id, value, onChange, ciudad }: Props) 
               {sugerencia.direccion}
             </button>
           ))}
+        </div>
+      )}
+
+      <button
+        type="button"
+        className={styles.enlaceMapa}
+        aria-expanded={mapaAbierto}
+        onClick={() => setMapaAbierto((abierto) => !abierto)}
+      >
+        {mapaAbierto ? 'Ocultar el mapa' : '¿No aparece? Marcala en el mapa'}
+      </button>
+
+      {mapaAbierto && (
+        <div className={styles.mapa}>
+          {ciudad && !centroListo ? (
+            <p className={styles.estado}>Ubicando {ciudad}…</p>
+          ) : (
+            <MapaParaMarcar centro={centro} marcador={marcador} onMarcar={marcarEnElMapa} />
+          )}
         </div>
       )}
     </div>

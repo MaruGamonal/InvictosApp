@@ -65,3 +65,26 @@
 .opcion:hover {
   background: var(--fondo-sutil);
 }
+
+/*
+ * La salida para las canchas que Nominatim no tiene cargadas. Va debajo
+ * del campo y no dentro del panel de sugerencias: el panel aparece y
+ * desaparece mientras se escribe, y esto tiene que estar siempre.
+ */
+.enlaceMapa {
+  align-self: flex-start;
+  margin-top: 6px;
+  min-height: 44px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: var(--fuente-texto);
+  font-size: 13px;
+  text-decoration: underline;
+  color: var(--acento-oscuro);
+}
+
+.mapa {
+  margin-top: 8px;
+}

@@ -3,6 +3,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { BuscadorDireccionTorneo } from './BuscadorDireccionTorneo';
 
+/**
+ * Leaflet no se puede dibujar en happy-dom —no hay layout ni tiles—, y
+ * tampoco es lo que hay que probar acá: lo que importa es qué hace este
+ * componente cuando el mapa avisa dónde se marcó. El doble es un botón
+ * que avisa un punto fijo.
+ */
+vi.mock('./MapaParaMarcar', () => ({
+  MapaParaMarcar: ({ onMarcar }: { onMarcar: (p: unknown) => void }) => (
+    <button type="button" onClick={() => onMarcar({ latitud: -32.95, longitud: -60.64 })}>
+      marcar acá
+    </button>
+  ),
+}));
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -198,5 +212,79 @@ describe('BuscadorDireccionTorneo', () => {
       timeout: 4000,
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  /**
+   * La salida para las canchas que OpenStreetMap no tiene cargadas:
+   * "cancha de futbol 5 Rosario" devuelve cero y va a seguir
+   * devolviendo cero. El organizador sí sabe dónde queda.
+   */
+  it('ofrece marcar en el mapa, y el mapa aparece recién al pedirlo', async () => {
+    responder({ motivo: 'sin_resultados' });
+    const { getByRole, queryByText } = renderConLabel();
+
+    expect(queryByText('marcar acá')).toBeNull();
+    fireEvent.click(getByRole('button', { name: /Marcala en el mapa/ }));
+
+    await waitFor(() => expect(queryByText('marcar acá')).toBeTruthy());
+  });
+
+  it('marcar en el mapa guarda las coordenadas', async () => {
+    responder({ motivo: 'sin_resultados' });
+    const onChange = vi.fn();
+    const { getByRole, findByText } = renderConLabel(onChange);
+
+    fireEvent.click(getByRole('button', { name: /Marcala en el mapa/ }));
+    fireEvent.click(await findByText('marcar acá'));
+
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ latitud: -32.95, longitud: -60.64 }),
+    );
+  });
+
+  /**
+   * Sin texto, el torneo quedaría publicado con un punto y nada que
+   * leer: se pide la calle más cercana. Con texto no se pisa — lo que
+   * escribió esa persona sabe más que la calle de al lado.
+   */
+  it('sin dirección escrita, completa la más cercana al pin', async () => {
+    const fetchMock = vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () =>
+        String(url).includes('/inversa')
+          ? { ok: true, data: { direccion: 'Pellegrini 1500, Rosario' } }
+          : { ok: true, data: { resultados: [], motivo: 'sin_resultados' } },
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { getByRole, getByLabelText, findByText } = renderConLabel();
+    fireEvent.click(getByRole('button', { name: /Marcala en el mapa/ }));
+    fireEvent.click(await findByText('marcar acá'));
+
+    await waitFor(() =>
+      expect((getByLabelText('Dirección') as HTMLInputElement).value).toBe(
+        'Pellegrini 1500, Rosario',
+      ),
+    );
+  });
+
+  it('con dirección escrita, el pin no la pisa', async () => {
+    const fetchMock = vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () =>
+        String(url).includes('/inversa')
+          ? { ok: true, data: { direccion: 'Otra calle cualquiera' } }
+          : { ok: true, data: { resultados: [], motivo: 'sin_resultados' } },
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { getByRole, getByLabelText, findByText } = renderConLabel();
+    fireEvent.change(getByLabelText('Dirección'), { target: { value: 'Cancha del club' } });
+    fireEvent.click(getByRole('button', { name: /Marcala en el mapa/ }));
+    fireEvent.click(await findByText('marcar acá'));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect((getByLabelText('Dirección') as HTMLInputElement).value).toBe('Cancha del club');
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/inversa'))).toBe(false);
   });
 });

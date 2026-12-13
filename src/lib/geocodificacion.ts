@@ -140,3 +140,41 @@ export async function buscarDirecciones(
     motivo: segunda.length > 0 ? 'ok' : 'sin_resultados',
   };
 }
+
+/**
+ * La dirección de un punto del mapa (geocodificación inversa).
+ *
+ * Es la otra mitad de marcar en el mapa: el organizador pone el pin
+ * donde está la cancha —que es justamente la que el buscador no
+ * encuentra— y esto devuelve la calle más cercana, para que el torneo
+ * no quede publicado con un punto y ningún texto. Sugerencia, no
+ * imposición: quien marcó puede escribir encima.
+ *
+ * Mismo límite global y misma política que la búsqueda. Si no hay
+ * crédito o Nominatim no contesta, devuelve `null` y el pin vale igual:
+ * las coordenadas ya se guardaron.
+ */
+export async function direccionDeCoordenadas(
+  latitud: number,
+  longitud: number,
+): Promise<string | null> {
+  if (!(await verificarLimite('nominatim-busqueda', LIMITE_BUSQUEDA))) return null;
+
+  const url = new URL('https://nominatim.openstreetmap.org/reverse');
+  url.searchParams.set('lat', String(latitud));
+  url.searchParams.set('lon', String(longitud));
+  url.searchParams.set('format', 'jsonv2');
+  url.searchParams.set('zoom', '18');
+
+  const sitio = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+  try {
+    const respuesta = await fetch(url, {
+      headers: { 'User-Agent': `InvictaApp/1.0 (${sitio})` },
+    });
+    if (!respuesta.ok) return null;
+    const cuerpo = (await respuesta.json()) as { display_name?: string };
+    return cuerpo.display_name ?? null;
+  } catch {
+    return null;
+  }
+}

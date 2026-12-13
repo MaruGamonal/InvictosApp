@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buscarDirecciones, tramoConPintaDeDireccion } from './geocodificacion';
+import {
+  buscarDirecciones,
+  direccionDeCoordenadas,
+  tramoConPintaDeDireccion,
+} from './geocodificacion';
 import { reiniciarLimitesDeFrecuencia } from './limiteFrecuencia';
 
 beforeEach(() => reiniciarLimitesDeFrecuencia());
@@ -157,6 +161,48 @@ describe('buscarDirecciones', () => {
     const { motivo } = await buscarDirecciones('Complejo Palermo, Av. Dorrego 3200');
 
     expect(motivo).toBe('sin_resultados');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('direccionDeCoordenadas', () => {
+  /**
+   * La otra mitad de marcar en el mapa: el pin va donde el buscador no
+   * llega, y esto le pone un texto para que el torneo no se publique
+   * con un punto y nada más.
+   */
+  it('devuelve la calle más cercana al punto marcado', async () => {
+    const fetchMock = vi.fn(async (_url: string | URL, _init?: RequestInit) => ({
+      ok: true,
+      json: async () => ({ display_name: 'Avenida Dorrego 3200, Palermo' }),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(direccionDeCoordenadas(-34.58, -58.43)).resolves.toBe(
+      'Avenida Dorrego 3200, Palermo',
+    );
+    const url = new URL(String(fetchMock.mock.calls[0]![0]));
+    expect(url.pathname).toContain('/reverse');
+    expect(url.searchParams.get('lat')).toBe('-34.58');
+    expect(url.searchParams.get('lon')).toBe('-58.43');
+  });
+
+  /** El pin ya vale: las coordenadas se guardaron igual. */
+  it.each([
+    ['Nominatim contesta mal', { ok: false }],
+    ['no hay nada cerca', { ok: true, json: async () => ({}) }],
+  ])('si %s, devuelve null sin tirar', async (_caso, respuesta) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta));
+    await expect(direccionDeCoordenadas(-34.58, -58.43)).resolves.toBeNull();
+  });
+
+  it('pasado el límite de toda la app, no llama a Nominatim', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await direccionDeCoordenadas(-34.5, -58.4);
+    await direccionDeCoordenadas(-34.5, -58.4);
+    await expect(direccionDeCoordenadas(-34.5, -58.4)).resolves.toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
