@@ -4,6 +4,7 @@ import { subirArchivo, validarArchivo, TIPOS_IMAGEN } from '@/lib/subidaCliente'
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import type { ProvinciaListada } from '@/services/descubrimiento/listarCiudades';
 import { BuscadorCiudad } from '@/components/BuscadorCiudad';
+import { nombreDeCiudadElegida } from '@/components/nombreDeCiudadElegida';
 import { BuscadorDireccionTorneo } from '@/components/BuscadorDireccionTorneo';
 import { Escudo } from '@/components/Escudo';
 import { useAvisos } from '@/components/avisos/Avisos';
@@ -266,6 +267,7 @@ export function FormularioCrearTorneo({ provincias }: Props) {
         <label htmlFor="direccion">Dirección (opcional)</label>
         <BuscadorDireccionTorneo
           id="direccion"
+          ciudad={nombreDeCiudadElegida(provincias, ciudadId)}
           value={direccion}
           onChange={(ubicacion) => {
             setDireccion(ubicacion.direccion);

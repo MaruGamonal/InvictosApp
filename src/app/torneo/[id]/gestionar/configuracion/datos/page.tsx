@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { conNombreProducto } from '@/lib/nombreProducto';
 import { exigirQueOrganice } from '../../_datos';
 import { FormularioEditarTorneo } from '../../FormularioEditarTorneo';
+import { nombreDeCiudadElegida } from '@/components/nombreDeCiudadElegida';
+import { listarCiudadesCacheado } from '@/app/torneos/_datos';
 import { CabeceraDeSeccion } from '../CabeceraDeSeccion';
 import { SECCIONES_CONFIGURACION } from '../_secciones';
 import styles from '../pagina.module.css';
@@ -18,12 +20,14 @@ export default async function PaginaDatos({ params }: { params: Promise<{ id: st
   // un SIN_PERMISO en el log del servidor —el servicio hacía bien su
   // trabajo, pero el error viajaba a Sentry igual.
   const gestion = await exigirQueOrganice(id);
+  const provincias = await listarCiudadesCacheado();
 
   return (
     <div className={styles.pagina}>
       <CabeceraDeSeccion torneoId={id} seccion="datos" />
       <FormularioEditarTorneo
         torneoId={id}
+        ciudad={nombreDeCiudadElegida(provincias, gestion.ciudadId)}
         nombre={gestion.nombre}
         descripcion={gestion.descripcion}
         imagenUrl={gestion.imagenUrl}

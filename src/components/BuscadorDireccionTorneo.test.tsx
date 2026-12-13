@@ -8,14 +8,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderConLabel(onChange = vi.fn()) {
+function renderConLabel(onChange = vi.fn(), ciudad?: string) {
   const utils = render(
     <>
       <label htmlFor="direccion">Dirección</label>
-      <BuscadorDireccionTorneo id="direccion" value="" onChange={onChange} />
+      <BuscadorDireccionTorneo id="direccion" value="" onChange={onChange} ciudad={ciudad} />
     </>,
   );
   return { ...utils, onChange };
+}
+
+/** Lo que ahora contesta la ruta: resultados y por qué. */
+function responder(cuerpo: { resultados?: unknown[]; motivo?: string }) {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ ok: true, data: { resultados: [], ...cuerpo } }),
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
 }
 
 describe('BuscadorDireccionTorneo', () => {
@@ -109,14 +119,84 @@ describe('BuscadorDireccionTorneo', () => {
     expect(queryByRole('listbox')).toBeNull();
   });
 
-  it('si la búsqueda falla, no rompe: muestra "sin resultados" en vez de una sugerencia', async () => {
+  /**
+   * Las tres razones por las que no hay sugerencias decían lo mismo:
+   * "no encontramos ninguna dirección con ese texto". Era mentira en
+   * dos de las tres, y la razón por la que "nunca encuentra" no se
+   * podía distinguir de "esa dirección no existe".
+   */
+  it('si la búsqueda falla, lo dice como falla y no como "no existe"', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));
     const { getByLabelText, getByText } = renderConLabel();
 
     fireEvent.change(getByLabelText('Dirección'), { target: { value: 'Parque Sarmiento' } });
 
-    await waitFor(() =>
-      expect(getByText('No encontramos ninguna dirección con ese texto.')).toBeTruthy(),
-    );
+    await waitFor(() => expect(getByText(/no responde/)).toBeTruthy());
+  });
+
+  it('sin resultados de verdad, invita a escribirla igual', async () => {
+    responder({ motivo: 'sin_resultados' });
+    const { getByLabelText, getByText } = renderConLabel();
+
+    fireEvent.change(getByLabelText('Dirección'), { target: { value: 'Parque Sarmiento' } });
+
+    await waitFor(() => expect(getByText(/No encontramos esa dirección/)).toBeTruthy());
+  });
+
+  /** La ciudad del formulario viaja con la consulta: es lo que desambigua. */
+  it('manda la ciudad elegida junto con el texto', async () => {
+    const fetchMock = responder({ motivo: 'sin_resultados' });
+    const { getByLabelText } = renderConLabel(vi.fn(), 'Rosario, Santa Fe');
+
+    fireEvent.change(getByLabelText('Dirección'), { target: { value: 'Pellegrini 1500' } });
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const url = String(fetchMock.mock.calls[0]![0]);
+    expect(new URLSearchParams(url.split('?')[1]).get('ciudad')).toBe('Rosario, Santa Fe');
+  });
+
+  /**
+   * El límite es de toda la aplicación, así que "ocupado" pasa seguido
+   * y es pasajero: antes llegaba como lista vacía y la pantalla lo
+   * llamaba "no existe". Ahora avisa y vuelve a probar sola.
+   */
+  /**
+   * El límite es de toda la aplicación, así que "ocupado" pasa seguido
+   * y es pasajero: antes llegaba como lista vacía y la pantalla lo
+   * llamaba "no existe". Ahora avisa y vuelve a probar sola.
+   *
+   * Con temporizadores reales a propósito: con los falsos, la respuesta
+   * del fetch resuelve fuera de `act` y el DOM queda una vuelta atrás —
+   * el test fallaba por eso y no por el componente.
+   */
+  it('si está ocupado, lo dice y reintenta una vez', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ ok: true, data: { resultados: [], motivo: 'ocupado' } }),
+      })
+      .mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ok: true,
+          data: {
+            resultados: [
+              { direccion: 'Pellegrini 1500, Rosario', latitud: -32.9, longitud: -60.6 },
+            ],
+            motivo: 'ok',
+          },
+        }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { getByLabelText, getByText } = renderConLabel();
+    fireEvent.change(getByLabelText('Dirección'), { target: { value: 'Pellegrini 1500' } });
+
+    await waitFor(() => expect(getByText(/ocupado/)).toBeTruthy());
+    await waitFor(() => expect(getByText('Pellegrini 1500, Rosario')).toBeTruthy(), {
+      timeout: 4000,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

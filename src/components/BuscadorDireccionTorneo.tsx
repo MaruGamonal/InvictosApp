@@ -13,6 +13,13 @@ interface Props {
   id: string;
   value: string;
   onChange: (ubicacion: UbicacionSeleccionada) => void;
+  /**
+   * La ciudad ya elegida arriba, en el campo de al lado. Va con la
+   * consulta porque es lo que desambigua: "Pellegrini 1500" existe en
+   * media Argentina, y sin ciudad Nominatim devolvía la de otra
+   * provincia o no devolvía nada.
+   */
+  ciudad?: string;
 }
 
 interface SugerenciaDireccion {
@@ -23,6 +30,16 @@ interface SugerenciaDireccion {
 
 const DEMORA_BUSQUEDA_MS = 400;
 const LARGO_MINIMO = 3;
+/** Lo que se espera antes de reintentar cuando el buscador está ocupado. */
+const DEMORA_REINTENTO_MS = 1500;
+
+type Motivo = 'ok' | 'sin_resultados' | 'ocupado' | 'falla';
+
+const MENSAJE: Record<Exclude<Motivo, 'ok'>, string> = {
+  sin_resultados: 'No encontramos esa dirección. Podés escribirla igual y guardar.',
+  ocupado: 'El buscador está ocupado, probando de nuevo…',
+  falla: 'El buscador de direcciones no responde. Podés escribirla igual y guardar.',
+};
 
 /**
  * UC-16 — Dirección del torneo, con autocompletar contra Nominatim
@@ -32,10 +49,11 @@ const LARGO_MINIMO = 3;
  * sin elegir ninguna sigue funcionando como texto libre sin coordenadas
  * — la dirección es opcional y nunca bloquea crear el torneo (D-52).
  */
-export function BuscadorDireccionTorneo({ id, value, onChange }: Props) {
+export function BuscadorDireccionTorneo({ id, value, onChange, ciudad }: Props) {
   const [texto, setTexto] = useState(value);
   const [abierto, setAbierto] = useState(false);
   const [sugerencias, setSugerencias] = useState<SugerenciaDireccion[]>([]);
+  const [motivo, setMotivo] = useState<Motivo>('sin_resultados');
   const [buscando, setBuscando] = useState(false);
   const contenedorRef = useRef<HTMLDivElement>(null);
   const idPanel = useId();
@@ -59,26 +77,50 @@ export function BuscadorDireccionTorneo({ id, value, onChange }: Props) {
     }
 
     let cancelado = false;
+    const temporizadores: ReturnType<typeof setTimeout>[] = [];
     setBuscando(true);
-    const temporizador = setTimeout(() => {
-      fetch(`/api/geocodificacion/buscar?q=${encodeURIComponent(termino)}`)
-        .then((respuesta) => (respuesta.ok ? respuesta.json() : null))
-        .then((cuerpo) => {
-          if (!cancelado) setSugerencias(cuerpo?.data?.resultados ?? []);
-        })
-        .catch(() => {
-          if (!cancelado) setSugerencias([]);
-        })
-        .finally(() => {
-          if (!cancelado) setBuscando(false);
-        });
-    }, DEMORA_BUSQUEDA_MS);
+
+    /**
+     * El límite de Nominatim es de toda la aplicación —su política pide
+     * como mucho un pedido por segundo—, así que "ocupado" es normal y
+     * pasajero. Antes llegaba como lista vacía y la pantalla lo llamaba
+     * "no existe esa dirección"; ahora espera y vuelve a probar una vez.
+     */
+    async function buscar(reintento: boolean) {
+      const parametros = new URLSearchParams({ q: termino });
+      if (ciudad) parametros.set('ciudad', ciudad);
+      try {
+        const respuesta = await fetch(`/api/geocodificacion/buscar?${parametros}`);
+        const cuerpo = respuesta.ok ? await respuesta.json() : null;
+        if (cancelado) return;
+        const datos = cuerpo?.data as
+          { resultados?: SugerenciaDireccion[]; motivo?: Motivo } | undefined;
+        const recibido: Motivo = datos?.motivo ?? (respuesta.ok ? 'sin_resultados' : 'falla');
+
+        if (recibido === 'ocupado' && !reintento) {
+          temporizadores.push(setTimeout(() => void buscar(true), DEMORA_REINTENTO_MS));
+          setMotivo('ocupado');
+          return;
+        }
+
+        setSugerencias(datos?.resultados ?? []);
+        setMotivo(recibido);
+        setBuscando(false);
+      } catch {
+        if (cancelado) return;
+        setSugerencias([]);
+        setMotivo('falla');
+        setBuscando(false);
+      }
+    }
+
+    temporizadores.push(setTimeout(() => void buscar(false), DEMORA_BUSQUEDA_MS));
 
     return () => {
       cancelado = true;
-      clearTimeout(temporizador);
+      for (const t of temporizadores) clearTimeout(t);
     };
-  }, [texto]);
+  }, [texto, ciudad]);
 
   function alEscribir(nuevoTexto: string) {
     setTexto(nuevoTexto);
@@ -115,9 +157,9 @@ export function BuscadorDireccionTorneo({ id, value, onChange }: Props) {
       />
       {mostrarPanel && (
         <div id={idPanel} className={styles.panel} role="listbox">
-          {buscando && <p className={styles.estado}>Buscando…</p>}
-          {!buscando && sugerencias.length === 0 && (
-            <p className={styles.estado}>No encontramos ninguna dirección con ese texto.</p>
+          {buscando && motivo !== 'ocupado' && <p className={styles.estado}>Buscando…</p>}
+          {sugerencias.length === 0 && (buscando ? motivo === 'ocupado' : motivo !== 'ok') && (
+            <p className={styles.estado}>{MENSAJE[motivo as Exclude<Motivo, 'ok'>]}</p>
           )}
           {sugerencias.map((sugerencia, indice) => (
             <button

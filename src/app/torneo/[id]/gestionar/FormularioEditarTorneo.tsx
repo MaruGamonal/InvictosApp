@@ -10,6 +10,8 @@ import styles from './pagina.module.css';
 
 interface Props {
   torneoId: string;
+  /** Para el buscador de direcciones: ver `nombreDeCiudadElegida`. */
+  ciudad?: string;
   nombre: string;
   descripcion: string | null;
   imagenUrl: string | null;
@@ -30,6 +32,7 @@ interface Props {
  */
 export function FormularioEditarTorneo({
   torneoId,
+  ciudad,
   nombre: nombreInicial,
   descripcion: descripcionInicial,
   imagenUrl: imagenUrlInicial,
@@ -236,6 +239,7 @@ export function FormularioEditarTorneo({
         </span>
         <BuscadorDireccionTorneo
           id="direccionTorneoEditar"
+          ciudad={ciudad}
           value={direccion}
           onChange={(ubicacion) => {
             setDireccion(ubicacion.direccion);
