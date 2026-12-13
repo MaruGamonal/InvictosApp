@@ -55,11 +55,13 @@
 /* Enlace en una lista, no dentro de un párrafo: WCAG 2.5.8 pide 24 px
    de alto (`areasTactiles.spec.ts`). Sin llegar a los 44 de un botón,
    que separaría demasiado los nombres de una misma columna. */
-/* El nombre, la cantidad y "(en contra)" en una misma línea mientras
-   entren; en la columna del visitante, alineados a la derecha. */
+/* El nombre, la cantidad y "(en contra)" siempre en una misma línea:
+   si no entran, se acorta el nombre y no la cantidad. Antes el renglón
+   se partía y el "×3" quedaba solo abajo (revisión de diseño). En la
+   columna del visitante, alineados a la derecha. */
 .lista li {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   column-gap: 4px;
 }
@@ -78,6 +80,18 @@
   overflow-wrap: anywhere;
 }
 
+/* En la columna de goles el nombre se acorta antes que partir el
+   renglón: así la cantidad queda pegada a él. */
+.lista .nombre {
+  display: block;
+  min-width: 0;
+  /* 24px de alto: el mínimo de WCAG 2.5.8 para un enlace en lista. */
+  line-height: 24px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .nombre:hover {
   text-decoration: underline;
 }
@@ -90,6 +104,11 @@
 }
 
 .pelota {
+  flex: none;
+}
+
+.cantidad,
+.enContra {
   flex: none;
 }
 

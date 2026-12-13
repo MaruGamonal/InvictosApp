@@ -17,8 +17,6 @@ export interface PanelPublicarTorneoProps {
   limitePublicadosAlcanzado: boolean;
   /** Datos mínimos todavía sin cargar (`obtenerResumenParaPublicar`). */
   camposFaltantes: string[];
-  /** Adónde ir cuando el torneo entró al descubrimiento. Sin esto, se refresca donde está. */
-  destinoAlPublicar?: string;
   /**
    * El botón va en una barra fija abajo en vez de al final del panel.
    *
@@ -64,7 +62,6 @@ export function PanelPublicarTorneo({
   organizacionVerificada,
   limitePublicadosAlcanzado,
   camposFaltantes,
-  destinoAlPublicar,
   accionFija = false,
 }: PanelPublicarTorneoProps) {
   const router = useRouter();
@@ -72,7 +69,6 @@ export function PanelPublicarTorneo({
   const [error, setError] = useState<string | null>(null);
   const [codigoError, setCodigoError] = useState<string | null>(null);
   const [faltantesDelIntento, setFaltantesDelIntento] = useState<string[]>([]);
-  const [quedoNoListado, setQuedoNoListado] = useState(false);
 
   // El servidor es el que decide: lo que haya devuelto el último intento
   // gana sobre lo que se leyó al renderizar la pantalla.
@@ -104,37 +100,14 @@ export function PanelPublicarTorneo({
         return;
       }
 
-      // Se publicó, pero no entró al descubrimiento. Irse de acá sería
-      // dar la noticia en una pantalla donde ya no se ve.
-      if (cuerpo.data?.motivoNoListado === 'organizacion_no_verificada') {
-        setQuedoNoListado(true);
-        setEnviando(false);
-        return;
-      }
-
-      if (destinoAlPublicar) router.push(destinoAlPublicar);
-      else router.refresh();
+      // A la pantalla de festejo, con el link para compartir. Ahí
+      // también se avisa si no entró a las búsquedas (D-51) y se ofrece
+      // verificar: es el mismo momento, y la noticia no se pierde.
+      router.push(`/torneo/${torneoId}/publicado`);
     } catch {
       setError('No pudimos conectar. Probá de nuevo.');
       setEnviando(false);
     }
-  }
-
-  if (quedoNoListado) {
-    return (
-      <div className={styles.panel}>
-        <p className={styles.avisoInfo}>
-          <strong>Tu torneo está publicado.</strong> Todavía no aparece en las búsquedas: para eso,
-          verificá tu organización.
-        </p>
-        <div className={styles.filaAcciones}>
-          <BotonVerificarOrganizacion organizacionId={organizacionId} soyTitular={soyTitular} />
-          <Link href={`/torneo/${torneoId}/gestionar`} className={styles.enlaceSecundario}>
-            Ir al torneo
-          </Link>
-        </div>
-      </div>
-    );
   }
 
   const boton = (

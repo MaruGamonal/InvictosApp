@@ -1,0 +1,71 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* El link a la vista, con su botón de copiar pegado. */
+.filaLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 4px 4px 4px 14px;
+  background: var(--color-superficie);
+  border: 1px solid var(--borde-neutro);
+  border-radius: var(--radio-campo);
+}
+
+.link {
+  flex: 1;
+  min-width: 0;
+  font: 600 14px/1.3 var(--fuente-texto);
+  color: var(--color-texto);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.botonCopiar {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--fondo-sutil);
+  color: var(--color-texto);
+  border: none;
+  border-radius: var(--radio-campo);
+  font: 700 13px/1 var(--fuente-texto);
+  cursor: pointer;
+}
+
+.botones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.botonCompartir,
+.botonWhatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  border-radius: var(--radio-boton);
+  font: 700 15px/1 var(--fuente-texto);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Compartir es la acción principal de la pantalla. */
+.botonCompartir {
+  background: var(--acento);
+  color: var(--acento-texto-sobre);
+  border: none;
+}
+
+.botonWhatsapp {
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  border: 1.5px solid var(--borde-neutro);
+}

@@ -33,8 +33,17 @@ export function construirEnlaceNotificacion(
   entidadOrigenId: string | null,
   modo: ModoNavegacion = 'jugador',
   torneoId: string | null = null,
+  hitoDueno: { tipo: 'perfil' | 'equipo'; id: string } | null = null,
 ): string | null {
   if (!entidadOrigenId) return null;
+
+  // Un logro lleva a la ficha de quien lo consiguió, a sus insignias.
+  if (entidadOrigenTipo === 'hito') {
+    if (!hitoDueno) return null;
+    return hitoDueno.tipo === 'perfil'
+      ? `/jugador/${hitoDueno.id}#logros`
+      : `/equipo/${hitoDueno.id}#logros`;
+  }
 
   if (entidadOrigenTipo === 'equipo') {
     if (tipo === 'team_invitation') return `/equipo/${entidadOrigenId}/invitacion`;

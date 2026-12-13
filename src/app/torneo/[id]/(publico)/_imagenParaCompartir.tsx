@@ -1,9 +1,13 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import { obtenerEtiqueta } from '@/lib/etiquetas';
 import { NOMBRE_PRODUCTO } from '@/lib/nombreProducto';
 import { COLORES_SEMANTICOS, FONDO_IDENTIDAD, PALETA } from '@/lib/paletaDeImagenes';
+import {
+  TAMANO,
+  fuentesDeMarca,
+  imagenComoDataUri,
+  tamanoDelNombre,
+} from '@/lib/imagenesParaCompartir';
 import { obtenerFichaOFallar } from '../_datos';
 
 /**
@@ -26,42 +30,11 @@ import { obtenerFichaOFallar } from '../_datos';
  * bajar a tiempo, la tarjeta sale igual sin ella: un link sin vista
  * previa es peor que una vista previa sin foto.
  */
-export const TAMANO = { width: 1200, height: 630 };
-
-/** `next/og` no acepta WOFF2: lee los TTF de `assets/fuentes` (ver su LEEME). */
-async function leerFuente(archivo: string): Promise<Buffer> {
-  return readFile(join(process.cwd(), 'assets', 'fuentes', archivo));
-}
-
-/** La imagen del torneo como data URI, o null si no se puede usar. */
-async function imagenDelTorneo(url: string | null): Promise<string | null> {
-  if (!url) return null;
-  try {
-    const respuesta = await fetch(url, { signal: AbortSignal.timeout(2500) });
-    const tipo = respuesta.headers.get('content-type') ?? '';
-    // El dibujante sólo entiende PNG y JPEG.
-    if (!respuesta.ok || !/^image\/(png|jpe?g)/.test(tipo)) return null;
-    const datos = Buffer.from(await respuesta.arrayBuffer());
-    return `data:${tipo.split(';')[0]};base64,${datos.toString('base64')}`;
-  } catch {
-    return null;
-  }
-}
-
-/** Más chico cuanto más largo: un nombre de 60 letras no entra a 84px. */
-function tamanoDelNombre(nombre: string): number {
-  if (nombre.length <= 24) return 92;
-  if (nombre.length <= 40) return 76;
-  return 60;
-}
+export { TAMANO };
 
 export async function dibujarImagenDelTorneo(id: string): Promise<ImageResponse> {
   const ficha = await obtenerFichaOFallar(id);
-  const [display, texto, imagen] = await Promise.all([
-    leerFuente('BarlowCondensed-Bold.ttf'),
-    leerFuente('Barlow-SemiBold.ttf'),
-    imagenDelTorneo(ficha.imagenUrl),
-  ]);
+  const [fonts, imagen] = await Promise.all([fuentesDeMarca(), imagenComoDataUri(ficha.imagenUrl)]);
 
   const estado = obtenerEtiqueta('torneo.estado', ficha.estado);
   const colorEstado = COLORES_SEMANTICOS[estado.color];
@@ -166,12 +139,6 @@ export async function dibujarImagenDelTorneo(id: string): Promise<ImageResponse>
         </span>
       </div>
     </div>,
-    {
-      ...TAMANO,
-      fonts: [
-        { name: 'Barlow Condensed', data: display, weight: 700, style: 'normal' },
-        { name: 'Barlow', data: texto, weight: 600, style: 'normal' },
-      ],
-    },
+    { ...TAMANO, fonts },
   );
 }

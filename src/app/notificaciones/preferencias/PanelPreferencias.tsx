@@ -12,6 +12,7 @@ const ETIQUETAS: Record<CategoriaPreferencia, string> = {
   followed_results: 'Resultados de lo que sigo',
   tournament_started: 'Inicio de un torneo',
   tournament_finished: 'Final de un torneo',
+  milestones: 'Tus logros',
 };
 
 interface Props {
@@ -91,7 +92,7 @@ export function PanelPreferencias({ preferenciasIniciales }: Props) {
     <>
       {error && <p className={styles.errorChico}>{error}</p>}
 
-      <span className={styles.tituloSeccion}>Accionables · siempre activas</span>
+      <span className={styles.tituloSeccionNeutro}>Accionables · siempre activas</span>
       <div className={styles.lista}>
         {accionables.map((pref) => (
           <div key={pref.categoria} className={styles.fila}>

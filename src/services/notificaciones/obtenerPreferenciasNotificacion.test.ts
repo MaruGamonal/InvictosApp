@@ -27,13 +27,13 @@ describe('obtenerPreferenciasNotificacion', () => {
     });
   });
 
-  it('sin ninguna fila apagada, devuelve las seis categorías todas activas', async () => {
+  it('sin ninguna fila apagada, devuelve las siete categorías todas activas', async () => {
     mockearDb([]);
     const { obtenerPreferenciasNotificacion } = await import('./obtenerPreferenciasNotificacion');
 
     const preferencias = await obtenerPreferenciasNotificacion(undefined, USUARIO);
 
-    expect(preferencias).toHaveLength(6);
+    expect(preferencias).toHaveLength(7);
     expect(preferencias.every((p) => p.inAppActivo && p.emailActivo)).toBe(true);
   });
 

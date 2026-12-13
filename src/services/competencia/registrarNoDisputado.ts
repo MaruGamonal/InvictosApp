@@ -9,6 +9,7 @@ import {
   aplicarResultadoAPosicion,
   revertirEfectoDePosicion,
 } from '@/services/posiciones/_recalcularPosicion';
+import { recalcularHitosDespuesDelPartido } from '@/services/hitos/recalcularHitos';
 
 /**
  * UC-33 — Registrar qué pasó con un partido que no se jugó (`04`, 4.6):
@@ -197,6 +198,10 @@ export const registrarNoDisputado: Servicio<
   invalidarCacheTorneo(partido.torneo_id);
   invalidarCacheEquipo(partido.equipo_local_id);
   invalidarCacheEquipo(partido.equipo_visitante_id);
+
+  // Un partido que había quedado confirmado y ahora no se jugó saca los
+  // hitos que había dado.
+  await recalcularHitosDespuesDelPartido(datos.partidoId);
 
   return { estado: datos.resolucion, golesLocal, golesVisitante, version: nuevaVersion };
 };

@@ -6,6 +6,7 @@ import { validarEntrada } from '@/lib/validacion';
 import { verificarPermisoTorneo } from '@/lib/permisos';
 import { invalidarCacheEquipo, invalidarCacheTorneo } from '@/lib/cache';
 import { notificarCambioDeTorneo } from './_notificarCambio';
+import { recalcularHitosDespuesDelTorneo } from '@/services/hitos/recalcularHitos';
 
 /**
  * UC-20 — Avanzar el estado de un torneo ya publicado (`10`, 4.4). No
@@ -90,6 +91,11 @@ export const avanzarEstado: Servicio<AvanzarEstadoInput, { estado: string }> = a
   );
   for (const { equipo_id: equipoId } of inscriptos) {
     invalidarCacheEquipo(equipoId);
+  }
+
+  // Campeón y torneos terminados (M3, M4).
+  if (datos.estadoDestino === 'finished') {
+    await recalcularHitosDespuesDelTorneo(datos.torneoId);
   }
 
   return { estado: datos.estadoDestino };

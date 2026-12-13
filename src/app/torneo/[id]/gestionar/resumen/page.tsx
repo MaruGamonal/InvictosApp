@@ -4,6 +4,7 @@ import { conNombreProducto } from '@/lib/nombreProducto';
 import { obtenerResumenParaPublicar } from '@/services/torneos/obtenerResumenParaPublicar';
 import { PanelPublicarTorneo } from '@/components/PanelPublicarTorneo';
 import { BarraAccionFija } from '@/components/BarraAccionFija';
+import { PanelCompartirLink } from '@/components/compartir/PanelCompartirLink';
 import stylesBarra from '@/components/BarraAccionFija.module.css';
 import { obtenerContextoCacheado, exigirQueOrganice } from '../_datos';
 import { calcularLoQueEspera } from '../_pendientes';
@@ -142,6 +143,21 @@ export default async function PaginaResumen({ params }: { params: Promise<{ id: 
           </div>
         )}
       </section>
+
+      {/* Mientras se inscriben los equipos, el link es la herramienta del
+          organizador: los equipos llegan por un grupo de WhatsApp (`05`,
+          sección 5: "un torneo sin inscripciones → sugerir cómo
+          difundirlo"). Lo mismo que la pantalla de festejo, a mano. */}
+      {gestion.estado === 'registration_open' && (
+        <section className={styles.bloqueEspera}>
+          <h2 className={styles.tituloEspera}>Difundí tu torneo</h2>
+          <PanelCompartirLink
+            url={`${process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'}/torneo/${id}`}
+            titulo={gestion.nombre}
+            mensaje={`Abrimos la inscripción para ${gestion.nombre}. Inscribí a tu equipo acá:`}
+          />
+        </section>
+      )}
 
       {proximo ? (
         <div className={styles.tarjetaProximo}>

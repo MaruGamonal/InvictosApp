@@ -1,0 +1,147 @@
+.pagina {
+  min-height: 100vh;
+  max-width: var(--ancho-aplicacion);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-fondo);
+}
+
+/* Superficie de identidad, como el hero del torneo (`06`, D-73). */
+.cabecera {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 36px var(--espacio-pantalla-x) 28px;
+  color: var(--identidad-texto);
+  text-align: center;
+}
+
+/* La banda lleva el color del modo de quien la ve (como CabeceraDeModo). */
+.cabeceraOrganizador {
+  background: var(--cabecera-organizador);
+}
+
+.cabeceraJugador {
+  background: var(--cabecera-jugador);
+}
+
+.tilde {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--acento);
+  color: var(--acento-texto-sobre);
+  animation: aparecer 450ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes aparecer {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tilde {
+    animation: none;
+  }
+}
+
+.titulo {
+  margin: 0;
+  font: 700 15px/1.3 var(--fuente-texto);
+  color: var(--identidad-texto-secundario);
+}
+
+.nombre {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.05;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: var(--espacio-gap-seccion) var(--espacio-pantalla-x) 32px;
+}
+
+.texto {
+  margin: 0;
+  font: 400 15px/1.45 var(--fuente-texto);
+  color: var(--color-texto);
+}
+
+/* ---- Piezas que usan las pantallas de festejo ---- */
+
+/* Así se ve el link pegado en un grupo: la misma imagen que levanta
+   WhatsApp. */
+.vistaPrevia {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.vistaPrevia img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 630;
+  border-radius: var(--radio-tarjeta);
+  border: 1px solid var(--color-borde);
+  background: var(--fondo-sutil);
+}
+
+.vistaPrevia figcaption {
+  font: 400 12px/1.3 var(--fuente-texto);
+  color: var(--color-texto-secundario);
+}
+
+.aviso {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  background: var(--informacion-fondo);
+  color: var(--informacion-texto);
+  border-radius: var(--radio-tarjeta);
+  padding: 14px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.aviso p {
+  margin: 0;
+}
+
+.acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid var(--borde-sutil);
+  padding-top: 8px;
+}
+
+/* 44px de área táctil (`05`, 2.1). */
+.enlaceSecundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  font: 700 15px/1 var(--fuente-texto);
+  color: var(--color-texto);
+  text-decoration: none;
+}

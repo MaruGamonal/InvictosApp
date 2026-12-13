@@ -6,6 +6,7 @@ import { validarEntrada } from '@/lib/validacion';
 import { verificarPermisoTorneo } from '@/lib/permisos';
 import { invalidarCacheEquipo, invalidarCacheTorneo } from '@/lib/cache';
 import { notificar } from '@/services/notificaciones/notificar';
+import { recalcularHitosDespuesDelPartido } from '@/services/hitos/recalcularHitos';
 
 /**
  * T29 — El organizador rechaza una objeción: el resultado cargado
@@ -113,6 +114,8 @@ export const resolverDisputa: Servicio<ResolverDisputaInput, DisputaResuelta> = 
     },
     contexto,
   );
+
+  await recalcularHitosDespuesDelPartido(datos.partidoId);
 
   return { estadoDisputa: 'rejected', estadoResultado: 'confirmed' };
 };

@@ -124,7 +124,8 @@ export function FormularioCrearEquipo({ provincias }: Props) {
         }
       }
 
-      window.location.assign(`/equipo/${equipoId}`);
+      // A festejar y a compartir el link para armar el plantel.
+      window.location.assign(`/equipo/${equipoId}/creado`);
     } catch {
       setError('No pudimos conectar. Probá de nuevo.');
       setEnviando(false);
@@ -141,8 +142,8 @@ export function FormularioCrearEquipo({ provincias }: Props) {
         <p className={styles.texto}>
           El equipo quedó creado sin escudo. Podés subirlo cuando quieras desde Gestionar equipo.
         </p>
-        <a className={styles.boton} href={`/equipo/${escudoFallido.equipoId}`}>
-          Ir al equipo
+        <a className={styles.boton} href={`/equipo/${escudoFallido.equipoId}/creado`}>
+          Seguir
         </a>
       </div>
     );

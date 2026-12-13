@@ -1,3 +1,7 @@
+import { rachaVisible, textoRacha } from '@/lib/rachaYCaminoAlScore';
+import { CaminoAlScore } from './_CaminoAlScore';
+import { listarHitos } from '@/services/hitos/listarHitos';
+import { Insignias } from '@/components/historial/Insignias';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -64,8 +68,8 @@ async function obtenerEquipoCacheado(equipoId: string): Promise<EquipoPublico | 
     // vuelve a cambiar, esto hay que volver a bumpearlo. 'v7' no cambió
     // el shape: tira las fichas que quedaron sin quien se sumó mientras
     // sumarse no invalidaba la caché (arreglado en 423f9c4, que sólo
-    // evita casos nuevos).
-    return await cachearLecturaDeEquipo('equipo-publico-v7', equipoId, () =>
+    // evita casos nuevos). 'v8' sumó `rachaInvicta` y `caminoAlScore`.
+    return await cachearLecturaDeEquipo('equipo-publico-v8', equipoId, () =>
       obtenerEquipoPublico({ equipoId }, CONTEXTO_PUBLICO),
     )();
   } catch (error) {
@@ -90,7 +94,8 @@ export async function generateMetadata({
     openGraph: {
       title: equipo.nombre,
       description: descripcion,
-      images: equipo.escudoUrl ? [{ url: equipo.escudoUrl }] : undefined,
+      // La imagen la dibuja `opengraph-image.tsx`: escudo, nombre y
+      // "Sumate al plantel", también para los equipos sin escudo.
     },
   };
 }
@@ -99,6 +104,7 @@ export default async function PaginaEquipoPublico({ params }: { params: Promise<
   const { id } = await params;
   const equipo = await obtenerEquipoCacheado(id);
   if (!equipo) notFound();
+  const hitos = await listarHitos({ equipoId: id }, CONTEXTO_PUBLICO);
   // Archivado sigue teniendo ficha pública —los resultados que jugó no
   // dejan de haber pasado— pero ya no admite seguidores ni pedidos para
   // sumarse, y el chip lo dice en vez de que la pantalla se vea igual
@@ -114,6 +120,25 @@ export default async function PaginaEquipoPublico({ params }: { params: Promise<
           <Escudo src={equipo.escudoUrl} nombre={equipo.nombre} tamano={64} />
           <div className={styles.heroTexto}>
             <h1 className={`${styles.nombre} fuente-display`}>{equipo.nombre}</h1>
+            {rachaVisible(equipo.rachaInvicta) && (
+              <p className={styles.racha}>
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3Z" />
+                  <path d="m8.5 12 2.5 2.5 4.5-5" />
+                </svg>
+                {textoRacha(equipo.rachaInvicta)}
+              </p>
+            )}
             {estaArchivado && (
               <p className={styles.metaLinea}>
                 <Badge campo="equipo.estado" valor={equipo.estado} />
@@ -168,7 +193,10 @@ export default async function PaginaEquipoPublico({ params }: { params: Promise<
               </span>
             </div>
           ) : (
-            <span className={styles.sinScore}>Sin score todavía</span>
+            <>
+              <span className={styles.sinScore}>Sin score todavía</span>
+              <CaminoAlScore camino={equipo.caminoAlScore} />
+            </>
           )}
           <Link href={`/equipo/${id}/ranking`} className={styles.enlaceRanking}>
             Ver ranking →
@@ -267,6 +295,13 @@ export default async function PaginaEquipoPublico({ params }: { params: Promise<
               </section>
             )}
           </div>
+        )}
+
+        {hitos.length > 0 && (
+          <section id="logros">
+            <h2 className={styles.tituloSeccion}>Logros</h2>
+            <Insignias hitos={hitos} />
+          </section>
         )}
 
         {equipo.historial.some((t) => t.torneoEstado === 'in_progress') && (

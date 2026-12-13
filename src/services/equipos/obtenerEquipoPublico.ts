@@ -3,6 +3,12 @@ import type { Servicio } from '@/lib/servicio';
 import { obtenerPool } from '@/db/cliente';
 import { crearError } from '@/lib/errores';
 import { validarEntrada } from '@/lib/validacion';
+import {
+  armarCaminoAlScore,
+  calcularRachaInvicta,
+  VENTANA_SCORE_MESES,
+  type CaminoAlScore,
+} from '@/lib/rachaYCaminoAlScore';
 
 /**
  * UC-14/UC-37 — Perfil público del equipo (`10`, sección 5): plantel,
@@ -134,6 +140,16 @@ export interface EquipoPublico {
   score: ScoreEquipo | null;
   proximoPartido: ProximoPartidoEquipo | null;
   ultimoResultado: UltimoResultadoEquipo | null;
+  /**
+   * Partidos seguidos sin perder, con resultados confirmados (M2). Se
+   * muestra desde `RACHA_MINIMA_VISIBLE`; acá viene siempre el número.
+   */
+  rachaInvicta: number;
+  /**
+   * Cuánto le falta para tener score (M5): partidos confirmados y
+   * torneos dentro de la ventana, contra los umbrales de D-61.
+   */
+  caminoAlScore: CaminoAlScore;
   /** Cuántas cuentas siguen este equipo (`seguimiento`, UC-42/43) — nunca negativo, 0 es un estado normal. */
   seguidores: number;
 }
@@ -418,6 +434,40 @@ export const obtenerEquipoPublico: Servicio<ObtenerEquipoPublicoInput, EquipoPub
       }
     : null;
 
+  // Racha y camino al score (M2, M5): solo resultados confirmados —uno
+  // en disputa no cuenta hasta resolverse (UC-32)—, del más nuevo al
+  // más viejo. La ventana es la del score.
+  const { rows: confirmados } = await pool.query<{
+    torneo_id: string;
+    equipo_local_id: string;
+    goles_local: number;
+    goles_visitante: number;
+    en_ventana: boolean;
+  }>(
+    `SELECT p.torneo_id, p.equipo_local_id, p.goles_local, p.goles_visitante,
+            p.fecha_confirmacion_resultado > now() - make_interval(months => $2) AS en_ventana
+     FROM partido p
+     WHERE (p.equipo_local_id = $1 OR p.equipo_visitante_id = $1)
+       AND p.estado_resultado = 'confirmed'
+       AND p.goles_local IS NOT NULL AND p.goles_visitante IS NOT NULL
+     ORDER BY coalesce(p.fecha_hora_programada, p.fecha_confirmacion_resultado) DESC NULLS LAST`,
+    [datos.equipoId, VENTANA_SCORE_MESES],
+  );
+  const rachaInvicta = calcularRachaInvicta(
+    confirmados.map((f) => {
+      const esLocal = f.equipo_local_id === datos.equipoId;
+      return {
+        golesPropios: Number(esLocal ? f.goles_local : f.goles_visitante),
+        golesRival: Number(esLocal ? f.goles_visitante : f.goles_local),
+      };
+    }),
+  );
+  const enVentana = confirmados.filter((f) => f.en_ventana);
+  const caminoAlScore = armarCaminoAlScore(
+    enVentana.length,
+    new Set(enVentana.map((f) => f.torneo_id)).size,
+  );
+
   const { rows: filaSeguidores } = await pool.query<{ cantidad: string }>(
     `SELECT count(*) AS cantidad FROM seguimiento WHERE tipo_seguido = 'team' AND entidad_seguida_id = $1`,
     [datos.equipoId],
@@ -440,6 +490,8 @@ export const obtenerEquipoPublico: Servicio<ObtenerEquipoPublicoInput, EquipoPub
     score,
     proximoPartido,
     ultimoResultado,
+    rachaInvicta,
+    caminoAlScore,
     seguidores,
   };
 };

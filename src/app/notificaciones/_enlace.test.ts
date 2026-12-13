@@ -66,4 +66,18 @@ describe('construirEnlaceNotificacion', () => {
       '/equipo/eq-1',
     );
   });
+
+  /** Un logro lleva a las insignias de quien lo consiguió. */
+  it('un logro va a la ficha de su dueño, a la sección de logros', () => {
+    const jugador = { tipo: 'perfil' as const, id: 'pf-1' };
+    const equipo = { tipo: 'equipo' as const, id: 'eq-1' };
+    expect(
+      construirEnlaceNotificacion('milestone_reached', 'hito', 'h-1', 'jugador', null, jugador),
+    ).toBe('/jugador/pf-1#logros');
+    expect(
+      construirEnlaceNotificacion('milestone_reached', 'hito', 'h-1', 'jugador', null, equipo),
+    ).toBe('/equipo/eq-1#logros');
+    // Si el hito se borró (el resultado se corrigió), no hay a dónde ir.
+    expect(construirEnlaceNotificacion('milestone_reached', 'hito', 'h-1', 'jugador')).toBeNull();
+  });
 });

@@ -50,6 +50,28 @@
   max-width: var(--ancho-aplicacion);
   margin: 14px auto 0;
   overflow-x: auto;
+  --fundido-izquierda: 0px;
+  --fundido-derecha: 0px;
+  /* Una máscara y no un degradé de color: la banda de arriba es un
+     degradé, y uno pintado encima no coincidiría con el fondo. De la
+     máscara sólo cuenta la opacidad: `black` es "se ve", no un color. */
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    black var(--fundido-izquierda),
+    black calc(100% - var(--fundido-derecha)),
+    transparent 100%
+  );
+}
+
+/* Cuando hay pestañas fuera de vista, el borde de ese lado se
+   desvanece: la pestaña cortada dice que la barra sigue. */
+.navMasIzquierda {
+  --fundido-izquierda: 32px;
+}
+
+.navMasDerecha {
+  --fundido-derecha: 32px;
 }
 
 .pestana,

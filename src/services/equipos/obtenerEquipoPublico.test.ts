@@ -27,6 +27,7 @@ function mockearDb(opciones: {
   proximo?: Record<string, unknown>[];
   ultimo?: Record<string, unknown>[];
   score?: Record<string, unknown>[];
+  confirmados?: Record<string, unknown>[];
   seguidores?: number;
 }) {
   vi.doMock('@/db/cliente', () => ({
@@ -61,6 +62,9 @@ function mockearDb(opciones: {
         }
         if (t.includes("p.estado IN ('played', 'walkover')")) {
           return { rows: opciones.ultimo ?? [] };
+        }
+        if (t.includes("p.estado_resultado = 'confirmed'")) {
+          return { rows: opciones.confirmados ?? [] };
         }
         if (t.startsWith('SELECT valor, partidos_computados')) {
           return { rows: opciones.score ?? [] };
@@ -348,6 +352,57 @@ describe('obtenerEquipoPublico', () => {
       golesPropios: 3,
       golesRival: 1,
     });
+  });
+
+  it('racha invicta y camino al score salen de los resultados confirmados', async () => {
+    const partido = (
+      golesPropios: number,
+      golesRival: number,
+      torneo: string,
+      enVentana = true,
+    ) => ({
+      torneo_id: torneo,
+      equipo_local_id: EQUIPO,
+      goles_local: golesPropios,
+      goles_visitante: golesRival,
+      en_ventana: enVentana,
+    });
+    mockearDb({
+      confirmados: [
+        partido(2, 0, 't1'),
+        { ...partido(1, 1, 't1'), equipo_local_id: 'rival-1' },
+        partido(3, 1, 't2'),
+        partido(0, 2, 't2'),
+        partido(4, 0, 't3', false),
+      ],
+    });
+    const { obtenerEquipoPublico } = await import('./obtenerEquipoPublico');
+    const equipo = await obtenerEquipoPublico({ equipoId: EQUIPO }, VISITANTE);
+    expect(equipo.rachaInvicta).toBe(3);
+    // El de fuera de la ventana no cuenta para el score.
+    expect(equipo.caminoAlScore).toEqual({
+      partidos: 4,
+      torneos: 2,
+      partidosNecesarios: 10,
+      torneosNecesarios: 2,
+    });
+  });
+
+  it('visitante como local: la racha mira los goles del equipo, no los del local', async () => {
+    mockearDb({
+      confirmados: [
+        {
+          torneo_id: 't1',
+          equipo_local_id: 'rival-1',
+          goles_local: 3,
+          goles_visitante: 0,
+          en_ventana: true,
+        },
+      ],
+    });
+    const { obtenerEquipoPublico } = await import('./obtenerEquipoPublico');
+    const equipo = await obtenerEquipoPublico({ equipoId: EQUIPO }, VISITANTE);
+    expect(equipo.rachaInvicta).toBe(0);
   });
 
   it('devuelve la cantidad de seguidores del equipo', async () => {

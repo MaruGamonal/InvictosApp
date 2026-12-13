@@ -38,6 +38,7 @@ export type ObtenerResumenParaPublicarInput = z.infer<typeof esquemaEntrada>;
 
 export interface ResumenParaPublicar {
   torneoEstado: string;
+  torneoNombre: string;
   ciudadNombre: string;
   organizacionId: string;
   organizacionVerificada: boolean;
@@ -67,6 +68,7 @@ export const obtenerResumenParaPublicar: Servicio<
   const { rows } = await pool.query<
     Record<string, unknown> & {
       estado: string;
+      nombre: string;
       ciudad_nombre: string;
       organizacion_id: string;
       nivel_verificacion: 'unverified' | 'basic' | 'trusted';
@@ -74,7 +76,7 @@ export const obtenerResumenParaPublicar: Servicio<
       publicados: string;
     }
   >(
-    `SELECT t.estado, c.nombre AS ciudad_nombre, o.id AS organizacion_id,
+    `SELECT t.estado, t.nombre, c.nombre AS ciudad_nombre, o.id AS organizacion_id,
             o.nivel_verificacion, o.usuario_titular_id, ${columnasMinimas},
             (SELECT count(*) FROM torneo otro
               WHERE otro.organizacion_id = o.id
@@ -93,6 +95,7 @@ export const obtenerResumenParaPublicar: Servicio<
 
   return {
     torneoEstado: fila.estado,
+    torneoNombre: fila.nombre,
     ciudadNombre: fila.ciudad_nombre,
     organizacionId: fila.organizacion_id,
     organizacionVerificada,

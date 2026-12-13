@@ -18,8 +18,8 @@ export const metadata: Metadata = { title: conNombreProducto('Listo para publica
  *
  * El panel es el mismo que ofrece el Resumen de la gestión: lo único
  * propio de esta pantalla es ser el final de un recorrido —de ahí el
- * título y la ciudad arriba, y que al publicar se vaya a la gestión en
- * vez de quedarse donde está.
+ * título y la ciudad arriba—. Publicar, desde acá o desde el Resumen,
+ * lleva a la pantalla de festejo con el link para compartir.
  */
 export default async function PaginaPublicarInicial({
   params,
@@ -56,7 +56,6 @@ export default async function PaginaPublicarInicial({
           organizacionVerificada={resumen.organizacionVerificada}
           limitePublicadosAlcanzado={resumen.limitePublicadosAlcanzado}
           camposFaltantes={resumen.camposFaltantes}
-          destinoAlPublicar={`/torneo/${id}/gestionar`}
         />
       </div>
     </main>

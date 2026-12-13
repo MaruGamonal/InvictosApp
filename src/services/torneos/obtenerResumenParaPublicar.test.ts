@@ -86,6 +86,7 @@ describe('obtenerResumenParaPublicar', () => {
     );
     expect(resultado).toEqual({
       torneoEstado: 'draft',
+      torneoNombre: 'Torneo de prueba',
       ciudadNombre: 'San Isidro',
       organizacionId: 'org-1',
       organizacionVerificada: true,

@@ -54,6 +54,7 @@ export function ListaNotificaciones({
       notificacion.entidadOrigenId,
       modo,
       notificacion.torneoId,
+      notificacion.hitoDueno,
     );
     if (enlace) router.push(enlace);
   }
@@ -85,13 +86,15 @@ export function ListaNotificaciones({
   return (
     <div className={styles.lista}>
       {notificaciones.map((notificacion) => {
-        const etiqueta = obtenerEtiqueta('notificacion.tipo', notificacion.tipo).etiqueta;
+        const etiqueta =
+          notificacion.detalle ?? obtenerEtiqueta('notificacion.tipo', notificacion.tipo).etiqueta;
         const enlace = construirEnlaceNotificacion(
           notificacion.tipo,
           notificacion.entidadOrigenTipo,
           notificacion.entidadOrigenId,
           modo,
           notificacion.torneoId,
+          notificacion.hitoDueno,
         );
         return (
           <button

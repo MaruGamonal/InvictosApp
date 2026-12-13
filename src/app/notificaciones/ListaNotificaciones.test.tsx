@@ -39,6 +39,8 @@ describe('ListaNotificaciones', () => {
             estado: 'delivered',
             fechaGeneracion: new Date().toISOString(),
             torneoId: null,
+            detalle: null,
+            hitoDueno: null,
           },
         ]}
         cursorInicial={null}
@@ -73,6 +75,8 @@ describe('ListaNotificaciones', () => {
             estado: 'delivered',
             fechaGeneracion: new Date().toISOString(),
             torneoId: null,
+            detalle: null,
+            hitoDueno: null,
           },
         ]}
         cursorInicial={null}

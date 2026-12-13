@@ -54,7 +54,12 @@ function Nombre({ linea }: { linea: Linea }) {
         <span aria-hidden className={styles.pelota}>
           ⚽
         </span>{' '}
-        <Link href={`/jugador/${linea.perfilId}`} className={styles.nombre}>
+        <Link
+          href={`/jugador/${linea.perfilId}`}
+          className={styles.nombre}
+          // Si el nombre se acorta, entero al pasar el mouse.
+          title={linea.nombreVisible}
+        >
           {linea.nombreVisible}
         </Link>
       </span>

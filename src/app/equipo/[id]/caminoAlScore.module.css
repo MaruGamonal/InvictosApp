@@ -1,0 +1,52 @@
+.camino {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.explicacion {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-texto-secundario);
+}
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fila {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.texto {
+  font-size: 14px;
+  color: var(--color-texto);
+}
+
+.listo {
+  color: var(--exito-texto);
+  font-weight: 700;
+}
+
+.barra {
+  display: block;
+  height: 8px;
+  border-radius: var(--radio-pill);
+  background: var(--fondo-sutil);
+  overflow: hidden;
+}
+
+.relleno {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--acento);
+}
