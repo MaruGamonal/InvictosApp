@@ -23,8 +23,11 @@ test.describe('el perfil público del jugador', () => {
 
   test('lista el torneo jugado, con el equipo y los goles', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Torneos jugados' })).toBeVisible();
-    // `exact`: el nombre del torneo también aparece en sus insignias.
-    await expect(page.getByText(escenario.torneoNombre, { exact: true })).toBeVisible();
+    // Dentro de su sección: el nombre del torneo también aparece en sus insignias.
+    const torneosJugados = page.locator('section', {
+      has: page.getByRole('heading', { name: 'Torneos jugados' }),
+    });
+    await expect(torneosJugados.getByText(escenario.torneoNombre)).toBeVisible();
     await expect(page.getByText('⚽ 3 goles')).toBeVisible();
     // UC-38: el dato que no existía hasta que hubo alineación por partido.
     await expect(page.getByText('1 partido', { exact: true })).toBeVisible();
